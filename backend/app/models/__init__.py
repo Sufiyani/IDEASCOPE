@@ -12,14 +12,14 @@ from app.models.refresh_token import RefreshToken  # noqa: F401
 from app.models.sdg import SDG  # noqa: F401
 from app.models.user import User  # noqa: F401
 
-# ── Member 3 models (add imports here when ready) ────────────────────────────
-# from app.models.import_batch import ImportBatch
-# from app.models.past_project import PastProject
-# from app.models.proposal import Proposal
-# from app.models.document import Document
-# from app.models.final_scope import FinalScope, FinalScopeSDG
-# from app.models.quota import Quota
-# from app.models.setting import Setting
+# ── Member 3 models ──────────────────────────────────────────────────────────
+from app.models.document import Document  # noqa: F401
+from app.models.final_scope import FinalScope, FinalScopeSDG  # noqa: F401
+from app.models.import_batch import ImportBatch  # noqa: F401
+from app.models.past_project import PastProject, PastProjectSDG  # noqa: F401
+from app.models.proposal import Proposal  # noqa: F401
+from app.models.quota import Quota  # noqa: F401
+from app.models.setting import Setting  # noqa: F401
 
 # ── Member 1 models (add imports here when ready) ────────────────────────────
 # from app.models.past_project_feature import PastProjectFeature

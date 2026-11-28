@@ -1,0 +1,3 @@
+# This folder contains raw data files (Excel, CSV)
+# Files are NOT committed to git due to sensitive data
+# Add your Excel files here locally for development
