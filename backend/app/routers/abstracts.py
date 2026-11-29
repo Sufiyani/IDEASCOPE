@@ -29,6 +29,103 @@ from app.worker.queue import enqueue_job
 router = APIRouter(prefix="/abstracts", tags=["abstracts"])
 
 
+@router.post("/import", response_model=ImportBatchResponse, status_code=status.HTTP_202_ACCEPTED)
+async def import_excel(
+    file: Annotated[UploadFile, File(...)],
+    batch: Annotated[str, Form(...)],
+    db: Annotated[Session, Depends(get_db)],
+    current_admin: Annotated[User, Depends(require_admin)],
+):
+    """
+    Import past projects from Excel file (admin-only).
+    
+    Parameters:
+    - file: Excel or CSV file with columns: ID, Project Title, Project Category,
+            Project Related to SDG, Project Abstract
+    - batch: Batch label (e.g., "2022F", "2023S") to associate with imported projects
+    
+    Returns import batch tracking info with 202 ACCEPTED status.
+    """
+    if not file.filename:
+        raise HTTPException(
+            status_code=400,
+            detail="No file provided",
+        )
+
+    # Validate file extension
+    file_ext = Path(file.filename).suffix.lower()
+    if file_ext not in [".xlsx", ".xls", ".csv"]:
+        raise HTTPException(
+            status_code=400,
+            detail="File must be Excel (.xlsx, .xls) or CSV (.csv)",
+        )
+
+    # Save file to temp directory
+    temp_dir = Path(tempfile.gettempdir()) / "ideascope_imports"
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Create unique filename with batch label
+    temp_file = temp_dir / f"{batch}_{file.filename}"
+    
+    try:
+        # Write file
+        contents = await file.read()
+        with open(temp_file, "wb") as f:
+            f.write(contents)
+
+        # Create ImportBatch record
+        from app.models.import_batch import ImportBatch
+        
+        import_batch = ImportBatch(
+            file_name=str(temp_file),  # Store full path
+            batch=batch,
+            uploaded_by=current_admin.id,
+            status="queued",
+        )
+        db.add(import_batch)
+        db.flush()
+
+        # Enqueue import job
+        job = enqueue_job(db, "import_file", target_id=import_batch.id, created_by=current_admin.id)
+        db.commit()
+
+        return ImportBatchResponse(
+            id=import_batch.id,
+            file_name=import_batch.file_name,
+            batch=import_batch.batch,
+            status=import_batch.status,
+            total_rows=import_batch.total_rows,
+            created_count=import_batch.created_count,
+            duplicate_count=import_batch.duplicate_count,
+            failed_count=import_batch.failed_count,
+            uploaded_by=import_batch.uploaded_by,
+            created_at=import_batch.created_at,
+        )
+
+    except Exception as e:
+        # Clean up temp file on error
+        if temp_file.exists():
+            temp_file.unlink()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Import failed: {str(e)}",
+        )
+
+
+@router.get("/import/{batch_id}", response_model=ImportBatchResponse)
+async def get_import_batch_status(
+    batch_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    """Get import batch status and statistics."""
+    service = AbstractService(db)
+    batch = service.get_import_batch(batch_id)
+    if not batch:
+        raise HTTPException(status_code=404, detail="Import batch not found")
+    return batch
+
+
 @router.post("/", response_model=PastProjectResponse, status_code=status.HTTP_201_CREATED)
 async def create_abstract(
     abstract: PastProjectCreate,
@@ -108,97 +205,3 @@ async def reprocess_abstract(
     if not reprocessed:
         raise HTTPException(status_code=404, detail="Past project not found")
     return reprocessed
-
-
-@router.post("/import", response_model=ImportBatchResponse, status_code=status.HTTP_202_ACCEPTED)
-async def import_excel(
-    file: Annotated[UploadFile, File(...)],
-    batch: Annotated[str, Form(...)],
-    db: Annotated[Session, Depends(get_db)],
-    current_admin: Annotated[User, Depends(require_admin)],
-):
-    """
-    Import past projects from Excel file (admin-only).
-    
-    Parameters:
-    - file: Excel or CSV file with columns: ID, Project Title, Project Category,
-            Project Related to SDG, Project Abstract
-    - batch: Batch label (e.g., "2022F", "2023S") to associate with imported projects
-    
-    Returns import batch tracking info with 202 ACCEPTED status.
-    """
-    if not file.filename:
-        raise HTTPException(
-            status_code=400,
-            detail="No file provided",
-        )
-
-    # Validate file extension
-    file_ext = Path(file.filename).suffix.lower()
-    if file_ext not in [".xlsx", ".xls", ".csv"]:
-        raise HTTPException(
-            status_code=400,
-            detail="File must be Excel (.xlsx, .xls) or CSV (.csv)",
-        )
-
-    # Save file to temp directory
-    temp_dir = Path(tempfile.gettempdir()) / "ideascope_imports"
-    temp_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Create unique filename with batch label
-    temp_file = temp_dir / f"{batch}_{file.filename}"
-    
-    try:
-        # Write file
-        contents = await file.read()
-        with open(temp_file, "wb") as f:
-            f.write(contents)
-
-        # Create ImportBatch record
-        from app.models.import_batch import ImportBatch
-        
-        import_batch = ImportBatch(
-            file_name=str(temp_file),  # Store full path
-            batch=batch,
-            uploaded_by=current_admin.id,
-            status="queued",
-        )
-        db.add(import_batch)
-        db.flush()
-
-        # Enqueue import job
-        job = enqueue_job(db, "import_file", target_id=import_batch.id, created_by=current_admin.id)
-        db.commit()
-
-        return ImportBatchResponse(
-            id=import_batch.id,
-            batch=import_batch.batch,
-            status=import_batch.status,
-            total_rows=import_batch.total_rows,
-            created_count=import_batch.created_count,
-            duplicate_count=import_batch.duplicate_count,
-            failed_count=import_batch.failed_count,
-        )
-
-    except Exception as e:
-        # Clean up temp file on error
-        if temp_file.exists():
-            temp_file.unlink()
-        raise HTTPException(
-            status_code=500,
-            detail=f"Import failed: {str(e)}",
-        )
-
-
-@router.get("/import/{batch_id}", response_model=ImportBatchResponse)
-async def get_import_batch_status(
-    batch_id: int,
-    db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
-):
-    """Get import batch status and statistics."""
-    service = AbstractService(db)
-    batch = service.get_import_batch(batch_id)
-    if not batch:
-        raise HTTPException(status_code=404, detail="Import batch not found")
-    return batch
