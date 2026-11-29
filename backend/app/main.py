@@ -35,10 +35,10 @@ app.include_router(users.router, prefix="/users")
 app.include_router(groups.router, prefix="/groups")
 app.include_router(jobs.router, prefix="/jobs")
 
-# Member 3 routers
-app.include_router(abstracts.router, prefix="/api")
-app.include_router(proposals.router, prefix="/api")
-app.include_router(quotas.router, prefix="/api")
-app.include_router(settings_router.router, prefix="/api")
+# Member 3 routers (no /api prefix)
+app.include_router(abstracts.router)
+app.include_router(proposals.router)
+app.include_router(quotas.router)
+app.include_router(settings_router.router)
 
 # Member 1 routers: add include_router lines here

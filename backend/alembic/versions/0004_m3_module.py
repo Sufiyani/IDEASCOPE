@@ -154,24 +154,27 @@ def upgrade() -> None:
     op.create_table(
         "documents",
         sa.Column("id", sa.BigInteger(), autoincrement=True, nullable=False),
-        sa.Column("proposal_id", sa.BigInteger(), nullable=False),
-        sa.Column("file_name", sa.Text(), nullable=False),
+        sa.Column("group_id", sa.BigInteger(), nullable=False),
+        sa.Column("proposal_id", sa.BigInteger(), nullable=True),
+        sa.Column("type", sa.Text(), nullable=False),
+        sa.Column("version", sa.SmallInteger(), nullable=False),
+        sa.Column("format", sa.Text(), nullable=False),
         sa.Column("file_path", sa.Text(), nullable=False),
-        sa.Column("file_size", sa.Integer(), nullable=False),
-        sa.Column("mime_type", sa.Text(), nullable=False),
-        sa.Column("doc_type", sa.Text(), nullable=False),
-        sa.Column("extracted_text", sa.Text(), nullable=True),
-        sa.Column("uploaded_by", sa.BigInteger(), nullable=False),
+        sa.Column("file_name", sa.Text(), nullable=False),
+        sa.Column("size_bytes", sa.Integer(), nullable=False),
+        sa.Column("created_by", sa.BigInteger(), nullable=False),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
             nullable=False,
             server_default=sa.text("now()"),
         ),
+        sa.ForeignKeyConstraint(["group_id"], ["groups.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["proposal_id"], ["proposals.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["uploaded_by"], ["users.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["created_by"], ["users.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
     )
+    op.create_index("ix_documents_group_id", "documents", ["group_id"], unique=False)
     op.create_index("ix_documents_proposal_id", "documents", ["proposal_id"], unique=False)
 
     # Now add FK to proposals.idea_document_id (after documents table exists)

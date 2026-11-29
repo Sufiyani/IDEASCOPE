@@ -22,7 +22,7 @@ from app.schemas.abstracts import (
 )
 from app.services.abstract_service import AbstractService
 
-# Router with correct prefix (no double /api/abstracts/abstracts)
+# Router with correct prefix (no /api)
 router = APIRouter(prefix="/abstracts", tags=["abstracts"])
 
 

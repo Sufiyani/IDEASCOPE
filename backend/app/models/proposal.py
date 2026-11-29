@@ -74,8 +74,10 @@ class Proposal(Base):
     )
 
     # Relationships
-    group: Mapped["Group"] = relationship("Group", back_populates="proposals")
-    idea_document: Mapped["Document | None"] = relationship("Document")
+    group: Mapped["Group"] = relationship("Group")
+    idea_document: Mapped["Document | None"] = relationship(
+        "Document", foreign_keys=[idea_document_id]
+    )
     created_by_user: Mapped["User"] = relationship("User")
     final_scope: Mapped["FinalScope | None"] = relationship(
         "FinalScope", back_populates="proposal", uselist=False
