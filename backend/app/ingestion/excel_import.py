@@ -14,31 +14,24 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.ingestion.dedupe import is_duplicate
-from app.ingestion.normalize import normalize_sdg_text
+from app.ingestion.normalize import normalize_project_type, normalize_sdg_text
 from app.models.import_batch import ImportBatch
-from app.models.past_project import PastProject, PastProjectSDG
+from app.models.past_project import PastProject
+from app.models.past_project_sdg import past_project_sdgs
 from app.worker.queue import enqueue_job
 
 # ══════════════════════════════════════════════════════════════════════════════
 # ⚠️  COLUMN MAPPING CONFIGURATION
 # ══════════════════════════════════════════════════════════════════════════════
-# This mapping must be updated with actual Excel column names.
-# Ask admin for a sample file/headers before finalizing.
-#
-# Expected columns in Excel/CSV:
-# - Title (required)
-# - Abstract/Description (required)
-# - Year (required)
-# - Category (optional)
-# - SDGs (optional, comma-separated or text)
-#
-# TODO: Update these with real column names from sample Excel file.
+# Column mapping for Excel/CSV import.
+# From design requirements: ID, Project Title, Project Category, Project Related to SDG, Project Abstract
+# No Year column; batch is supplied by admin form field.
 DEFAULT_COLUMN_MAPPING = {
-    "title": "Title",  # Excel column name for project title
-    "abstract": "Abstract",  # Excel column name for abstract/description
-    "year": "Year",  # Excel column name for year
-    "category": "Category",  # Optional: category name
-    "sdgs": "SDGs",  # Optional: SDG text or numbers
+    "id": "ID",
+    "title": "Project Title",
+    "abstract": "Project Abstract",
+    "project_type": "Project Category",  # Maps to project_type, not categories FK
+    "sdgs": "Project Related to SDG",
 }
 
 
@@ -60,7 +53,7 @@ class ImportResult:
 
     def __init__(self):
         self.total_rows = 0
-        self.inserted = 0
+        self.created = 0
         self.duplicates = 0
         self.failed = 0
         self.errors: list[str] = []
@@ -106,7 +99,7 @@ def import_excel_file(
         col_map = get_column_mapping(db)
 
         # Validate required columns
-        required = ["title", "abstract", "year"]
+        required = ["title", "abstract"]
         for key in required:
             if col_map[key] not in df.columns:
                 raise ValueError(f"Missing required column: {col_map[key]}")
@@ -119,22 +112,22 @@ def import_excel_file(
                 result.failed += 1
                 result.errors.append(f"Row {idx + 2}: {e!s}")
 
-        # Update batch
+        # Update batch status and counts (use new field names)
         if batch:
-            batch.status = "done"
+            if result.failed > 0:
+                batch.status = "completed"  # Partial success
+            else:
+                batch.status = "completed"
             batch.total_rows = result.total_rows
-            batch.inserted = result.inserted
-            batch.duplicates = result.duplicates
-            batch.failed = result.failed
-            if result.errors:
-                batch.error = "; ".join(result.errors[:5])  # First 5 errors
+            batch.created_count = result.created
+            batch.duplicate_count = result.duplicates
+            batch.failed_count = result.failed
             db.flush()
 
     except (OSError, ValueError, KeyError) as e:
         result.errors.append(f"Import failed: {e!s}")
         if batch:
             batch.status = "failed"
-            batch.error = str(e)
             db.flush()
 
     return result
@@ -149,24 +142,17 @@ def _process_row(
     result: ImportResult,
 ) -> None:
     """Process a single row from the Excel/CSV file."""
+    import hashlib
+
     # Extract values
     title = str(row[col_map["title"]]).strip()
     abstract = str(row[col_map["abstract"]]).strip()
-    year_val = row[col_map["year"]]
 
     # Validate
     if not title or title == "nan":
         raise ValueError("Title is empty")
     if not abstract or abstract == "nan":
         raise ValueError("Abstract is empty")
-
-    # Parse year
-    try:
-        year = int(year_val)
-        if year < 2000 or year > 2100:
-            raise ValueError(f"Invalid year: {year}")
-    except (ValueError, TypeError):
-        raise ValueError(f"Invalid year value: {year_val}")
 
     # Check for duplicates
     is_dup, _dup_id = is_duplicate(db, title, abstract)
@@ -175,36 +161,46 @@ def _process_row(
         return
 
     # Extract optional fields
-    category_id = None
-    if "category" in col_map and col_map["category"] in row.index:
-        category_name = str(row[col_map["category"]]).strip()
-        if category_name and category_name != "nan":
-            # TODO: Map category name to category_id
-            # For now, leave as None
-            pass
+    project_type = None
+    if col_map.get("project_type") in row.index:
+        type_text = str(row[col_map["project_type"]]).strip()
+        if type_text and type_text != "nan":
+            project_type = normalize_project_type(type_text)
 
     sdg_numbers = []
-    if "sdgs" in col_map and col_map["sdgs"] in row.index:
+    if col_map.get("sdgs") in row.index:
         sdg_text = str(row[col_map["sdgs"]]).strip()
         if sdg_text and sdg_text != "nan":
             sdg_numbers = normalize_sdg_text(sdg_text)
 
+    # Compute content hash for deduplication tracking
+    content_hash = hashlib.sha256(
+        f"{title}|{abstract}".encode()
+    ).hexdigest()
+
     # Create past project
     proj = PastProject(
         import_batch_id=batch_id,
-        raw_title=title,
-        raw_abstract=abstract,
-        year=year,
-        category_id=category_id,
+        title=title,
+        abstract=abstract,
+        project_type=project_type,
+        content_hash=content_hash,
+        batch="",  # Will be set by endpoint from form
     )
     db.add(proj)
     db.flush()
 
     # Add SDGs
     for num in sdg_numbers:
-        db.add(PastProjectSDG(past_project_id=proj.id, sdg_number=num))
+        db.execute(
+            past_project_sdgs.insert().values(
+                past_project_id=proj.id,
+                sdg_number=num,
+                source="file",
+            )
+        )
 
-    # Queue processing job
+    # Queue processing job for new projects
     enqueue_job(db, "process_abstract", target_id=proj.id, created_by=actor_id)
 
-    result.inserted += 1
+    result.created += 1

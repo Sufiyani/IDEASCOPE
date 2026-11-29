@@ -19,7 +19,7 @@ def get_handler(job_type: str) -> Callable | None:
     """
     if job_type == "import_file":
         try:
-            from app.ingestion.excel_import import handle_import_file
+            from app.worker.tasks import handle_import_file
 
             return handle_import_file
         except (ImportError, AttributeError):
@@ -27,7 +27,7 @@ def get_handler(job_type: str) -> Callable | None:
 
     if job_type == "process_abstract":
         try:
-            from app.ai.pipelines import handle_process_abstract
+            from app.worker.tasks import handle_process_abstract
 
             return handle_process_abstract
         except (ImportError, AttributeError):
@@ -35,7 +35,7 @@ def get_handler(job_type: str) -> Callable | None:
 
     if job_type == "analyze_proposal":
         try:
-            from app.ai.pipelines import handle_analyze_proposal
+            from app.worker.tasks import handle_analyze_proposal
 
             return handle_analyze_proposal
         except (ImportError, AttributeError):

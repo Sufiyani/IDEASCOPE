@@ -47,8 +47,8 @@ class ImportBatch(Base):
 
     # Processing status
     status: Mapped[str] = mapped_column(
-        Text, nullable=False, default="processing"
-    )  # 'processing','completed','failed'
+        Text, nullable=False, default="queued"
+    )  # 'queued','processing','completed','failed'
 
     # Tracking
     uploaded_by: Mapped[int | None] = mapped_column(

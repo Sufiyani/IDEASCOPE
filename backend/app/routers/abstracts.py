@@ -7,12 +7,14 @@ Endpoints for managing past project abstracts and Excel imports.
 
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
-from app.core.deps import get_current_user, get_db
+from app.core.deps import get_current_user, get_db, require_admin
 from app.models.user import User
 from app.schemas.abstracts import (
     ImportBatchResponse,
@@ -21,6 +23,7 @@ from app.schemas.abstracts import (
     PastProjectUpdate,
 )
 from app.services.abstract_service import AbstractService
+from app.worker.queue import enqueue_job
 
 # Router with correct prefix (no /api)
 router = APIRouter(prefix="/abstracts", tags=["abstracts"])
@@ -110,18 +113,81 @@ async def reprocess_abstract(
 @router.post("/import", response_model=ImportBatchResponse, status_code=status.HTTP_202_ACCEPTED)
 async def import_excel(
     file: Annotated[UploadFile, File(...)],
+    batch: Annotated[str, Form(...)],
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_admin: Annotated[User, Depends(require_admin)],
 ):
     """
-    Import past projects from Excel file.
-    Returns import batch tracking info.
+    Import past projects from Excel file (admin-only).
+    
+    Parameters:
+    - file: Excel or CSV file with columns: ID, Project Title, Project Category,
+            Project Related to SDG, Project Abstract
+    - batch: Batch label (e.g., "2022F", "2023S") to associate with imported projects
+    
+    Returns import batch tracking info with 202 ACCEPTED status.
     """
-    # Excel import temporarily disabled (pandas dependency issue)
-    raise HTTPException(
-        status_code=501,
-        detail="Excel import temporarily disabled. Install pandas to enable this feature.",
-    )
+    if not file.filename:
+        raise HTTPException(
+            status_code=400,
+            detail="No file provided",
+        )
+
+    # Validate file extension
+    file_ext = Path(file.filename).suffix.lower()
+    if file_ext not in [".xlsx", ".xls", ".csv"]:
+        raise HTTPException(
+            status_code=400,
+            detail="File must be Excel (.xlsx, .xls) or CSV (.csv)",
+        )
+
+    # Save file to temp directory
+    temp_dir = Path(tempfile.gettempdir()) / "ideascope_imports"
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Create unique filename with batch label
+    temp_file = temp_dir / f"{batch}_{file.filename}"
+    
+    try:
+        # Write file
+        contents = await file.read()
+        with open(temp_file, "wb") as f:
+            f.write(contents)
+
+        # Create ImportBatch record
+        from app.models.import_batch import ImportBatch
+        
+        import_batch = ImportBatch(
+            file_name=str(temp_file),  # Store full path
+            batch=batch,
+            uploaded_by=current_admin.id,
+            status="queued",
+        )
+        db.add(import_batch)
+        db.flush()
+
+        # Enqueue import job
+        job = enqueue_job(db, "import_file", target_id=import_batch.id, created_by=current_admin.id)
+        db.commit()
+
+        return ImportBatchResponse(
+            id=import_batch.id,
+            batch=import_batch.batch,
+            status=import_batch.status,
+            total_rows=import_batch.total_rows,
+            created_count=import_batch.created_count,
+            duplicate_count=import_batch.duplicate_count,
+            failed_count=import_batch.failed_count,
+        )
+
+    except Exception as e:
+        # Clean up temp file on error
+        if temp_file.exists():
+            temp_file.unlink()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Import failed: {str(e)}",
+        )
 
 
 @router.get("/import/{batch_id}", response_model=ImportBatchResponse)

@@ -96,15 +96,22 @@ class ProposalService:
         self.db.refresh(document)
         return document
 
-    def trigger_analysis(self, proposal_id: int) -> Proposal | None:
+    def trigger_analysis(self, proposal_id: int, user_id: int | None = None) -> Proposal | None:
         """Trigger AI analysis for a proposal."""
+        from app.worker.queue import enqueue_job
+
         proposal = self.get_proposal(proposal_id)
         if not proposal:
             return None
 
-        # Update status to analyzing (actual AI call will be done by M1)
+        # Update status to analyzing
         proposal.status = "analyzing"
         self.db.commit()
+
+        # Enqueue analysis job
+        enqueue_job(self.db, "analyze_proposal", proposal.id, created_by=user_id)
+        self.db.commit()
+
         self.db.refresh(proposal)
         return proposal
 

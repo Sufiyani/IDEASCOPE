@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, SmallInteger, text
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, SmallInteger, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from app.models.category import Category
     from app.models.proposal import Proposal
     from app.models.sdg import SDG
+    from app.models.user import User
 
 
 class FinalScope(Base):
@@ -45,6 +46,14 @@ class FinalScope(Base):
     # Features (confirmed by student)
     features: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
 
+    # Versioning and tracking
+    version: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1)
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    objectives: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    confirmed_by: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
     # Metadata
     confirmed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
@@ -67,6 +76,7 @@ class FinalScope(Base):
     secondary_category: Mapped[Category | None] = relationship(
         "Category", foreign_keys=[secondary_category_id]
     )
+    confirmed_by_user: Mapped[User | None] = relationship("User")
     sdgs: Mapped[list[SDG]] = relationship(
         "SDG", secondary="final_scope_sdgs", back_populates="final_scopes"
     )
