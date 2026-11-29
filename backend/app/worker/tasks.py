@@ -38,7 +38,6 @@ def handle_import_file(db: Session, job: Job) -> None:
         job: Job record with target_id = batch_id
     """
     from app.ingestion.excel_import import import_excel_file
-    from app.worker.queue import enqueue_job
 
     batch_id = job.target_id
     batch = db.get(ImportBatch, batch_id)
@@ -89,7 +88,6 @@ def handle_process_abstract(db: Session, job: Job) -> None:
     project_id = job.target_id
     logger.info("Processing abstract for project %d (placeholder)", project_id)
     # M1 will implement actual logic here
-    pass
 
 
 def handle_analyze_proposal(db: Session, job: Job) -> None:
@@ -112,4 +110,3 @@ def handle_analyze_proposal(db: Session, job: Job) -> None:
 
     logger.info("Analyzing proposal %d (placeholder)", proposal_id)
     # M1 will implement actual logic here
-    pass

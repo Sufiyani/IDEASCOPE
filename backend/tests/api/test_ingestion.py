@@ -196,7 +196,7 @@ def test_find_potential_duplicates(db):
     """Test finding top N potential duplicates."""
     # Create multiple projects
     import hashlib
-    
+
     projects = [
         ("Web App for Education", "Online learning platform"),
         ("Education Management System", "School management software"),
@@ -204,12 +204,9 @@ def test_find_potential_duplicates(db):
     ]
     for i, (title, abstract) in enumerate(projects, 1):
         content_hash = hashlib.md5(f"{title}|{abstract}".encode()).hexdigest()
-        db.add(PastProject(
-            title=title,
-            abstract=abstract,
-            batch="2024F",
-            content_hash=content_hash
-        ))
+        db.add(
+            PastProject(title=title, abstract=abstract, batch="2024F", content_hash=content_hash)
+        )
     db.commit()
 
     # Find matches for similar project

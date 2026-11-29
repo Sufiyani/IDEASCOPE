@@ -80,11 +80,12 @@ def import_excel_file(
     result = ImportResult()
     path = Path(file_path)
 
-    # Update batch status
+    # Update batch status and extract batch label
     batch = db.get(ImportBatch, batch_id)
     if batch:
         batch.status = "processing"
         db.flush()
+    batch_label = batch.batch if batch else ""
 
     try:
         # Read file
@@ -107,7 +108,7 @@ def import_excel_file(
         # Process each row
         for idx, row in df.iterrows():
             try:
-                _process_row(db, row, col_map, batch_id, actor_id, result)
+                _process_row(db, row, col_map, batch_id, batch_label, actor_id, result)
             except (ValueError, KeyError, AttributeError) as e:
                 result.failed += 1
                 result.errors.append(f"Row {idx + 2}: {e!s}")
@@ -138,6 +139,7 @@ def _process_row(
     row: pd.Series,
     col_map: dict[str, str],
     batch_id: int,
+    batch_label: str,
     actor_id: int,
     result: ImportResult,
 ) -> None:
@@ -174,9 +176,7 @@ def _process_row(
             sdg_numbers = normalize_sdg_text(sdg_text)
 
     # Compute content hash for deduplication tracking
-    content_hash = hashlib.sha256(
-        f"{title}|{abstract}".encode()
-    ).hexdigest()
+    content_hash = hashlib.sha256(f"{title}|{abstract}".encode()).hexdigest()
 
     # Create past project
     proj = PastProject(
@@ -185,7 +185,7 @@ def _process_row(
         abstract=abstract,
         project_type=project_type,
         content_hash=content_hash,
-        batch="",  # Will be set by endpoint from form
+        batch=batch_label,
     )
     db.add(proj)
     db.flush()

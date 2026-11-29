@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 from typing import Annotated
 
+import aiofiles
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
@@ -38,12 +39,12 @@ async def import_excel(
 ):
     """
     Import past projects from Excel file (admin-only).
-    
+
     Parameters:
     - file: Excel or CSV file with columns: ID, Project Title, Project Category,
             Project Related to SDG, Project Abstract
     - batch: Batch label (e.g., "2022F", "2023S") to associate with imported projects
-    
+
     Returns import batch tracking info with 202 ACCEPTED status.
     """
     if not file.filename:
@@ -63,19 +64,19 @@ async def import_excel(
     # Save file to temp directory
     temp_dir = Path(tempfile.gettempdir()) / "ideascope_imports"
     temp_dir.mkdir(parents=True, exist_ok=True)
-    
+
     # Create unique filename with batch label
     temp_file = temp_dir / f"{batch}_{file.filename}"
-    
+
     try:
         # Write file
         contents = await file.read()
-        with open(temp_file, "wb") as f:
-            f.write(contents)
+        async with aiofiles.open(temp_file, "wb") as f:
+            await f.write(contents)
 
         # Create ImportBatch record
         from app.models.import_batch import ImportBatch
-        
+
         import_batch = ImportBatch(
             file_name=str(temp_file),  # Store full path
             batch=batch,
@@ -86,7 +87,7 @@ async def import_excel(
         db.flush()
 
         # Enqueue import job
-        job = enqueue_job(db, "import_file", target_id=import_batch.id, created_by=current_admin.id)
+        enqueue_job(db, "import_file", target_id=import_batch.id, created_by=current_admin.id)
         db.commit()
 
         return ImportBatchResponse(
@@ -102,13 +103,13 @@ async def import_excel(
             created_at=import_batch.created_at,
         )
 
-    except Exception as e:
+    except (OSError, ValueError) as e:
         # Clean up temp file on error
         if temp_file.exists():
             temp_file.unlink()
         raise HTTPException(
             status_code=500,
-            detail=f"Import failed: {str(e)}",
+            detail=f"Import failed: {e!s}",
         )
 
 

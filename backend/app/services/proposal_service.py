@@ -109,7 +109,7 @@ class ProposalService:
         self.db.commit()
 
         # Enqueue analysis job
-        enqueue_job(self.db, "analyze_proposal", proposal.id, created_by=user_id)
+        enqueue_job(self.db, "analyze_proposal", target_id=proposal.id, created_by=user_id)
         self.db.commit()
 
         self.db.refresh(proposal)

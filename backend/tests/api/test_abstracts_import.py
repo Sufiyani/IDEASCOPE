@@ -9,10 +9,8 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app.models.import_batch import ImportBatch
-from app.models.past_project import PastProject
 
 
 def _auth(token):
@@ -76,11 +74,17 @@ def test_import_excel_admin_only(client, sample_excel_file, student_token):
     with open(sample_excel_file, "rb") as f:
         r = client.post(
             "/abstracts/import",
-            files={"file": ("sample.xlsx", f, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+            files={
+                "file": (
+                    "sample.xlsx",
+                    f,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
             data={"batch": "2024F"},
             headers=_auth(student_token),
         )
-    
+
     # Student should get 403 Forbidden
     assert r.status_code == 403
 
@@ -90,10 +94,16 @@ def test_import_excel_requires_batch_field(client, sample_excel_file, admin_toke
     with open(sample_excel_file, "rb") as f:
         r = client.post(
             "/abstracts/import",
-            files={"file": ("sample.xlsx", f, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+            files={
+                "file": (
+                    "sample.xlsx",
+                    f,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
             headers=_auth(admin_token),
         )
-    
+
     # Should fail without batch field
     assert r.status_code in [400, 422]
 
@@ -103,20 +113,26 @@ def test_import_excel_success(client, db, sample_excel_file, admin_token):
     with open(sample_excel_file, "rb") as f:
         r = client.post(
             "/abstracts/import",
-            files={"file": ("sample.xlsx", f, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+            files={
+                "file": (
+                    "sample.xlsx",
+                    f,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
             data={"batch": "2024F"},
             headers=_auth(admin_token),
         )
-    
+
     # Should return 202 ACCEPTED
     assert r.status_code == 202
-    
+
     # Response should contain batch info
     data = r.json()
     assert "id" in data
     assert data["batch"] == "2024F"
     assert data["status"] == "queued"
-    
+
     # ImportBatch should be created in DB
     batch_id = data["id"]
     batch = db.get(ImportBatch, batch_id)
@@ -131,7 +147,7 @@ def test_import_excel_invalid_format(client, admin_token):
     with tempfile.NamedTemporaryFile(suffix=".txt", mode="w") as f:
         f.write("Not an Excel file")
         f.flush()
-        
+
         with open(f.name, "rb") as file_obj:
             r = client.post(
                 "/abstracts/import",
@@ -139,7 +155,7 @@ def test_import_excel_invalid_format(client, admin_token):
                 data={"batch": "2024F"},
                 headers=_auth(admin_token),
             )
-    
+
     # Should reject non-Excel formats
     assert r.status_code == 400
 
@@ -148,7 +164,7 @@ def test_get_import_batch_status(client, db, admin_token):
     """Test getting import batch status."""
     # Create an import batch
     from app.models.user import User
-    
+
     admin = db.query(User).filter(User.role == "admin").first()
     batch = ImportBatch(
         file_name="test.xlsx",
@@ -162,10 +178,10 @@ def test_get_import_batch_status(client, db, admin_token):
     )
     db.add(batch)
     db.commit()
-    
+
     # Get batch status
     r = client.get(f"/abstracts/import/{batch.id}", headers=_auth(admin_token))
-    
+
     assert r.status_code == 200
     data = r.json()
     assert data["id"] == batch.id

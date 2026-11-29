@@ -53,7 +53,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["category_id"], ["categories.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["sdg_number"], ["sdgs.number"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("year", "kind", "category_id", "sdg_number", name="uq_quotas_year_kind_entity"),
+        sa.UniqueConstraint(
+            "year", "kind", "category_id", "sdg_number", name="uq_quotas_year_kind_entity"
+        ),
     )
     op.create_index("ix_quotas_year", "quotas", ["year"], unique=False)
     op.create_index("ix_quotas_kind", "quotas", ["kind"], unique=False)
@@ -81,7 +83,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Drop new quotas, restore old schema (error if quotas_old doesn't exist)."""
     op.drop_table("quotas")
-    
+
     # Recreate old quotas table from 0004
     op.create_table(
         "quotas",

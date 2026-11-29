@@ -44,7 +44,9 @@ def get_quota_status(db: Session, entity_type: str, entity_id: int | None) -> di
     }
 
 
-def increment_quota(db: Session, entity_type: str, entity_id: int | None, requests: int, tokens: int) -> bool:
+def increment_quota(
+    db: Session, entity_type: str, entity_id: int | None, requests: int, tokens: int
+) -> bool:
     """
     Helper function to increment quota usage.
     Returns True if successful, False if quota not found.

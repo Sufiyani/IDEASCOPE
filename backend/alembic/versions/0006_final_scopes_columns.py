@@ -47,7 +47,7 @@ def upgrade() -> None:
         "final_scopes",
         sa.Column("confirmed_by", sa.BigInteger(), nullable=True),
     )
-    
+
     # Add foreign key for confirmed_by
     op.create_foreign_key(
         "fk_final_scopes_confirmed_by",

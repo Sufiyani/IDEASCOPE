@@ -86,7 +86,7 @@ def clean_db(setup_test_database):
         db.execute(text("TRUNCATE import_batches RESTART IDENTITY CASCADE"))
         db.execute(text("TRUNCATE past_project_sdgs CASCADE"))
         db.execute(text("TRUNCATE past_projects RESTART IDENTITY CASCADE"))
-        
+
         # M2 tables (Member 2 - Sufiyan)
         db.execute(text("TRUNCATE audit_logs RESTART IDENTITY CASCADE"))
         db.execute(text("TRUNCATE group_members CASCADE"))
@@ -94,7 +94,7 @@ def clean_db(setup_test_database):
         db.execute(text("TRUNCATE refresh_tokens RESTART IDENTITY CASCADE"))
         db.execute(text("TRUNCATE jobs RESTART IDENTITY CASCADE"))
         db.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
-        
+
         db.commit()
         seed_reference_data(db)
     finally:

@@ -30,7 +30,9 @@ class Quota(Base):
     __tablename__ = "quotas"
 
     __table_args__ = (
-        UniqueConstraint("year", "kind", "category_id", "sdg_number", name="uq_quotas_year_kind_entity"),
+        UniqueConstraint(
+            "year", "kind", "category_id", "sdg_number", name="uq_quotas_year_kind_entity"
+        ),
     )
 
     # Primary key
