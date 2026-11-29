@@ -11,7 +11,6 @@ import tempfile
 from pathlib import Path
 from typing import Annotated
 
-import aiofiles
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
@@ -71,8 +70,8 @@ async def import_excel(
     try:
         # Write file
         contents = await file.read()
-        async with aiofiles.open(temp_file, "wb") as f:
-            await f.write(contents)
+        with open(temp_file, "wb") as f:
+            f.write(contents)
 
         # Create ImportBatch record
         from app.models.import_batch import ImportBatch
