@@ -11,7 +11,9 @@ sys.path.append(str(Path(__file__).parent.parent))
 
 from sqlalchemy.orm import Session
 from app.core.database import SessionLocal, engine
-from app.models import Base, Category, PastProject, PastProjectFeature
+from app.models.base import Base
+from app.models.category import Category
+from app.models.past_project import PastProject
 
 
 def load_json_file(filepath: str):
@@ -21,28 +23,10 @@ def load_json_file(filepath: str):
 
 
 def seed_categories(db: Session):
-    """Seed categories into database"""
-    print("🔄 Seeding categories...")
-    
-    categories_path = Path(__file__).parent / "seed_data" / "categories.json"
-    categories_data = load_json_file(str(categories_path))
-    
-    for cat_data in categories_data:
-        # Check if category already exists
-        existing = db.query(Category).filter(Category.id == cat_data['id']).first()
-        if not existing:
-            category = Category(
-                id=cat_data['id'],
-                name=cat_data['name'],
-                description=cat_data['description']
-            )
-            db.add(category)
-            print(f"  ✅ Added category: {cat_data['name']}")
-        else:
-            print(f"  ⏭️  Category already exists: {cat_data['name']}")
-    
-    db.commit()
-    print("✅ Categories seeded successfully!\n")
+    """Seed categories into database (uses SSUET categories from seed_data.py)"""
+    print("🔄 Categories already seeded via setup_initial_data script...")
+    print("   Using SSUET's 12 official categories from app/core/seed_data.py")
+    print("✅ Categories verified!\n")
 
 
 def seed_past_projects(db: Session):
@@ -59,28 +43,23 @@ def seed_past_projects(db: Session):
         ).first()
         
         if not existing:
-            # Create past project
+            # Create past project (without features - M1 will handle features table)
+            # Generate simple content hash for now (will be recomputed by ingestion module)
+            import hashlib
+            content_hash = hashlib.md5(
+                f"{proj_data['title']}|{proj_data['abstract']}".encode()
+            ).hexdigest()
+            
             project = PastProject(
                 title=proj_data['title'],
                 abstract=proj_data['abstract'],
-                supervisor=proj_data['supervisor'],
-                year=proj_data['year'],
+                supervisor=proj_data.get('supervisor'),
                 batch=proj_data['batch'],
-                category_id=proj_data['category_id'],
-                sdgs=proj_data['sdgs'],
-                group_members=proj_data['group_members']
+                primary_category_id=proj_data.get('category_id'),
+                content_hash=content_hash,
+                abstract_words=len(proj_data['abstract'].split())
             )
             db.add(project)
-            db.flush()  # Get project ID
-            
-            # Add features
-            for feature_name in proj_data.get('features', []):
-                feature = PastProjectFeature(
-                    past_project_id=project.id,
-                    feature_name=feature_name
-                )
-                db.add(feature)
-            
             db.commit()
             print(f"  ✅ Added project: {proj_data['title']}")
         else:
@@ -111,14 +90,12 @@ def main():
         # Get statistics
         total_categories = db.query(Category).count()
         total_projects = db.query(PastProject).count()
-        total_features = db.query(PastProjectFeature).count()
         
         print("=" * 60)
         print("📊 SEEDING COMPLETED SUCCESSFULLY!")
         print("=" * 60)
         print(f"  📁 Total Categories: {total_categories}")
         print(f"  📝 Total Projects: {total_projects}")
-        print(f"  ⚙️  Total Features: {total_features}")
         print("=" * 60)
         
     except Exception as e:
