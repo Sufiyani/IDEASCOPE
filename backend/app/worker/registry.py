@@ -19,7 +19,7 @@ def get_handler(job_type: str) -> Callable | None:
     """
     if job_type == "import_file":
         try:
-            from app.ingestion.excel_import import handle_import_file
+            from app.worker.tasks import handle_import_file
 
             return handle_import_file
         except (ImportError, AttributeError):

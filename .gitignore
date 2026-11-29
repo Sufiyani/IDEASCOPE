@@ -1,12 +1,48 @@
+# Environment variables
 .env
+.env.local
+.env.*.local
+
+# Python
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.Python
 .venv/
+venv/
+ENV/
+
+# Node
 node_modules/
 dist/
+
+# Uploads & Data
 uploads/
+
+# Excel files with sensitive data (student names, supervisors, etc.)
+*.xlsx
+*.xls
+*.csv
+backend/data/raw/*
+backend/data/processed/*
+!backend/data/raw/.gitkeep
+!backend/data/processed/.gitkeep
+
+# Cache
 .pytest_cache/
 .ruff_cache/
 .cache/
 huggingface/
+
+# Misc
 tree.txt
+*.log
+.DS_Store
+
+# Agent workflow artifacts
+.agents/
+
+# Temporary confirmation files
+FINAL_PUSH_CONFIRMATION.md
+IMPLEMENTATION_COMPLETE.md
