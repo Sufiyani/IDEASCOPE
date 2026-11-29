@@ -65,33 +65,29 @@ def normalize_sdg_text(text: str) -> list[int]:
 def normalize_project_type(text: str) -> str | None:
     """
     Normalize project type strings.
+    
+    Maps file text to design values: research, product_service, both, unclear.
 
     Args:
         text: Raw project type text.
 
     Returns:
-        Normalized type string, or None if unrecognized.
+        Normalized type string: 'research', 'product_service', 'both', 'unclear', or None.
     """
     if not text:
         return None
 
-    text_lower = text.lower().strip()
-
-    # Map common variations to standard types
-    type_map = {
-        "web": ["web", "website", "web application", "web app"],
-        "mobile": ["mobile", "mobile app", "android", "ios", "flutter"],
-        "desktop": ["desktop", "desktop app", "windows app"],
-        "ml": ["ml", "machine learning", "ai", "artificial intelligence", "deep learning"],
-        "data": ["data", "data science", "analytics", "data analysis"],
-        "iot": ["iot", "internet of things", "embedded"],
-        "blockchain": ["blockchain", "crypto", "web3"],
-        "game": ["game", "gaming", "unity", "unreal"],
-        "other": ["other", "misc", "miscellaneous"],
-    }
-
-    for standard_type, variations in type_map.items():
-        if any(var in text_lower for var in variations):
-            return standard_type
-
-    return "other"
+    t = text.lower().strip()
+    
+    # Check for research and product/service keywords
+    r = "research" in t
+    p = ("product" in t or "service" in t)
+    
+    if r and p:
+        return "both"
+    elif r:
+        return "research"
+    elif p:
+        return "product_service"
+    else:
+        return "unclear"

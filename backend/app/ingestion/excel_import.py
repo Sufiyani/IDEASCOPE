@@ -179,9 +179,11 @@ def _process_row(
             project_type = normalize_project_type(type_text)
 
     sdg_numbers = []
+    sdg_raw = None
     if col_map.get("sdgs") in row.index:
         sdg_text = str(row[col_map["sdgs"]]).strip()
         if sdg_text and sdg_text != "nan":
+            sdg_raw = sdg_text  # Save raw text
             sdg_numbers = normalize_sdg_text(sdg_text)
 
     # Compute content hash for deduplication tracking
@@ -196,6 +198,7 @@ def _process_row(
         content_hash=content_hash,
         batch=batch_label,
         abstract_words=len(abstract.split()),
+        sdg_raw=sdg_raw,
     )
     db.add(proj)
     db.flush()

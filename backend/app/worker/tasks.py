@@ -17,7 +17,6 @@ from sqlalchemy.orm import Session
 
 from app.models.import_batch import ImportBatch
 from app.models.job import Job
-from app.models.proposal import Proposal
 
 logger = logging.getLogger("ideascope.worker")
 
@@ -71,42 +70,3 @@ def handle_import_file(db: Session, job: Job) -> None:
         db.commit()
         raise
 
-
-def handle_process_abstract(db: Session, job: Job) -> None:
-    """
-    Extract features from a past project abstract.
-
-    Placeholder for M1 implementation.
-    M1 will implement the actual AI pipeline to:
-    - Extract problem, method, search vectors, embeddings
-    - Update past_projects table with AI columns
-
-    Args:
-        db: SQLAlchemy session
-        job: Job record with target_id = project_id
-    """
-    project_id = job.target_id
-    logger.info("Processing abstract for project %d (placeholder)", project_id)
-    # M1 will implement actual logic here
-
-
-def handle_analyze_proposal(db: Session, job: Job) -> None:
-    """
-    Analyze a proposal and generate AI insights.
-
-    Placeholder for M1 implementation.
-    M1 will implement the actual AI pipeline to analyze proposal scope and
-    generate suggestions for similar past projects.
-
-    Args:
-        db: SQLAlchemy session
-        job: Job record with target_id = proposal_id
-    """
-    proposal_id = job.target_id
-    proposal = db.get(Proposal, proposal_id)
-    if not proposal:
-        logger.warning("Proposal %d not found", proposal_id)
-        return
-
-    logger.info("Analyzing proposal %d (placeholder)", proposal_id)
-    # M1 will implement actual logic here
