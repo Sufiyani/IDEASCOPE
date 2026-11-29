@@ -1,156 +1,248 @@
 """
-IdeaScope – Quota service tests.
+IdeaScope – Quota model tests.
 Owner: Member 3 (Sarmad Arshad)
 
-Tests for quota management and increment logic.
-Now uses Postgres test DB from conftest.py (supports ARRAY types).
+Tests for quota management with the redesigned schema.
+Now uses acceptance limits per category/SDG per year.
 """
 
-from datetime import UTC, datetime, timedelta
-
-from app.models.quota import Quota
-from app.services.quota_service import get_quota_status, increment_quota, upsert_quota
+from app.services.quota_service import QuotaService
 
 
-def test_upsert_quota_create(db):
-    """Test creating a new quota."""
-    now = datetime.now(UTC)
-    result = upsert_quota(
-        db,
-        entity_type="user",
-        entity_id=1,
-        period="monthly",
-        limit_requests=100,
-        limit_tokens=10000,
-        period_start=now,
-        period_end=now + timedelta(days=30),
+def test_create_quota_category(db):
+    """Test creating a category quota."""
+    service = QuotaService(db)
+    result = service.create_quota(
+        type(
+            "QuotaCreate",
+            (),
+            {
+                "year": 2025,
+                "kind": "category",
+                "category_id": 1,
+                "sdg_number": None,
+                "max_count": 20,
+            },
+        )()
     )
 
-    assert result.entity_type == "user"
-    assert result.entity_id == 1
-    assert result.period == "monthly"
-    assert result.limit_requests == 100
-    assert result.limit_tokens == 10000
-    assert result.used_requests == 0
-    assert result.used_tokens == 0
+    assert result.year == 2025
+    assert result.kind == "category"
+    assert result.category_id == 1
+    assert result.sdg_number is None
+    assert result.max_count == 20
 
 
-def test_upsert_quota_update(db):
-    """Test updating an existing quota."""
-    now = datetime.now(UTC)
-    # Create initial quota
-    upsert_quota(
-        db,
-        entity_type="user",
-        entity_id=1,
-        period="monthly",
-        limit_requests=100,
-        limit_tokens=10000,
-        period_start=now,
-        period_end=now + timedelta(days=30),
+def test_create_quota_sdg(db):
+    """Test creating an SDG quota."""
+    service = QuotaService(db)
+    result = service.create_quota(
+        type(
+            "QuotaCreate",
+            (),
+            {
+                "year": 2025,
+                "kind": "sdg",
+                "category_id": None,
+                "sdg_number": 3,
+                "max_count": 10,
+            },
+        )()
     )
 
-    # Update with higher limits
-    result = upsert_quota(
-        db,
-        entity_type="user",
-        entity_id=1,
-        period="monthly",
-        limit_requests=200,
-        limit_tokens=20000,
-        period_start=now,
-        period_end=now + timedelta(days=30),
+    assert result.year == 2025
+    assert result.kind == "sdg"
+    assert result.category_id is None
+    assert result.sdg_number == 3
+    assert result.max_count == 10
+
+
+def test_list_quotas_all(db):
+    """Test listing all quotas."""
+    service = QuotaService(db)
+    # Create a few quotas
+    service.create_quota(
+        type(
+            "QuotaCreate",
+            (),
+            {
+                "year": 2025,
+                "kind": "category",
+                "category_id": 1,
+                "sdg_number": None,
+                "max_count": 15,
+            },
+        )()
+    )
+    service.create_quota(
+        type(
+            "QuotaCreate",
+            (),
+            {
+                "year": 2025,
+                "kind": "sdg",
+                "category_id": None,
+                "sdg_number": 1,
+                "max_count": 12,
+            },
+        )()
     )
 
-    assert result.limit_requests == 200
-    assert result.limit_tokens == 20000
+    quotas = service.list_quotas()
+    assert len(quotas) >= 2
 
 
-def test_get_quota_status_exists(db):
-    """Test getting quota status when quota exists."""
-    now = datetime.now(UTC)
-    upsert_quota(
-        db,
-        entity_type="group",
-        entity_id=5,
-        period="daily",
-        limit_requests=50,
-        limit_tokens=5000,
-        period_start=now,
-        period_end=now + timedelta(days=1),
+def test_list_quotas_by_year(db):
+    """Test filtering quotas by year."""
+    service = QuotaService(db)
+    service.create_quota(
+        type(
+            "QuotaCreate",
+            (),
+            {
+                "year": 2024,
+                "kind": "category",
+                "category_id": 1,
+                "sdg_number": None,
+                "max_count": 15,
+            },
+        )()
+    )
+    service.create_quota(
+        type(
+            "QuotaCreate",
+            (),
+            {
+                "year": 2025,
+                "kind": "category",
+                "category_id": 1,
+                "sdg_number": None,
+                "max_count": 20,
+            },
+        )()
     )
 
-    status = get_quota_status(db, entity_type="group", entity_id=5)
+    quotas_2024 = service.list_quotas(year=2024)
+    quotas_2025 = service.list_quotas(year=2025)
 
-    assert status["exists"] is True
-    assert status["used_requests"] == 0
-    assert status["used_tokens"] == 0
-    assert status["limit_requests"] == 50
-    assert status["limit_tokens"] == 5000
-
-
-def test_get_quota_status_missing(db):
-    """Test getting quota status when no quota configured."""
-    status = get_quota_status(db, entity_type="user", entity_id=999)
-
-    assert status["exists"] is False
-    assert status["used_requests"] == 0
-    assert status["used_tokens"] == 0
-    assert status["limit_requests"] == 0
-    assert status["limit_tokens"] == 0
+    assert len(quotas_2024) >= 1
+    assert len(quotas_2025) >= 1
+    assert all(q.year == 2024 for q in quotas_2024)
+    assert all(q.year == 2025 for q in quotas_2025)
 
 
-def test_increment_quota_success(db):
-    """Test incrementing quota when space available."""
-    now = datetime.now(UTC)
-    upsert_quota(
-        db,
-        entity_type="user",
-        entity_id=10,
-        period="weekly",
-        limit_requests=100,
-        limit_tokens=10000,
-        period_start=now,
-        period_end=now + timedelta(days=7),
+def test_list_quotas_by_kind(db):
+    """Test filtering quotas by kind."""
+    service = QuotaService(db)
+    service.create_quota(
+        type(
+            "QuotaCreate",
+            (),
+            {
+                "year": 2025,
+                "kind": "category",
+                "category_id": 1,
+                "sdg_number": None,
+                "max_count": 15,
+            },
+        )()
     )
 
-    result = increment_quota(db, entity_type="user", entity_id=10, requests=1, tokens=250)
-
-    assert result is True
-
-    # Verify increment
-    quota = db.query(Quota).filter_by(entity_type="user", entity_id=10).first()
-    assert quota.used_requests == 1
-    assert quota.used_tokens == 250
+    quotas_category = service.list_quotas(kind="category")
+    assert all(q.kind == "category" for q in quotas_category)
 
 
-def test_increment_quota_not_found(db):
-    """Test incrementing when no quota configured."""
-    result = increment_quota(db, entity_type="user", entity_id=999, requests=1, tokens=100)
-
-    assert result is False
-
-
-def test_increment_quota_multiple_times(db):
-    """Test multiple increments accumulate correctly."""
-    now = datetime.now(UTC)
-    upsert_quota(
-        db,
-        entity_type="global",
-        entity_id=None,
-        period="monthly",
-        limit_requests=1000,
-        limit_tokens=100000,
-        period_start=now,
-        period_end=now + timedelta(days=30),
+def test_get_quota(db):
+    """Test retrieving a quota by ID."""
+    service = QuotaService(db)
+    created = service.create_quota(
+        type(
+            "QuotaCreate",
+            (),
+            {
+                "year": 2025,
+                "kind": "category",
+                "category_id": 2,
+                "sdg_number": None,
+                "max_count": 25,
+            },
+        )()
     )
 
-    # Increment 3 times
-    increment_quota(db, entity_type="global", entity_id=None, requests=10, tokens=1000)
-    increment_quota(db, entity_type="global", entity_id=None, requests=5, tokens=500)
-    increment_quota(db, entity_type="global", entity_id=None, requests=3, tokens=300)
+    retrieved = service.get_quota(created.id)
+    assert retrieved is not None
+    assert retrieved.year == 2025
+    assert retrieved.category_id == 2
 
-    # Verify total
-    quota = db.query(Quota).filter_by(entity_type="global", entity_id=None).first()
-    assert quota.used_requests == 18
-    assert quota.used_tokens == 1800
+
+def test_update_quota(db):
+    """Test updating a quota."""
+    service = QuotaService(db)
+    created = service.create_quota(
+        type(
+            "QuotaCreate",
+            (),
+            {
+                "year": 2025,
+                "kind": "category",
+                "category_id": 1,
+                "sdg_number": None,
+                "max_count": 15,
+            },
+        )()
+    )
+
+    # Update max_count
+    update_obj = type(
+        "QuotaUpdate", (), {"max_count": 25, "model_dump": lambda self, **kw: {"max_count": 25}}
+    )()
+    updated = service.update_quota(created.id, update_obj)
+
+    assert updated is not None
+    assert updated.max_count == 25
+
+
+def test_get_category_quota(db):
+    """Test retrieving quota for a specific category."""
+    service = QuotaService(db)
+    service.create_quota(
+        type(
+            "QuotaCreate",
+            (),
+            {
+                "year": 2025,
+                "kind": "category",
+                "category_id": 3,
+                "sdg_number": None,
+                "max_count": 18,
+            },
+        )()
+    )
+
+    quota = service.get_category_quota(2025, 3)
+    assert quota is not None
+    assert quota.category_id == 3
+    assert quota.max_count == 18
+
+
+def test_get_sdg_quota(db):
+    """Test retrieving quota for a specific SDG."""
+    service = QuotaService(db)
+    service.create_quota(
+        type(
+            "QuotaCreate",
+            (),
+            {
+                "year": 2025,
+                "kind": "sdg",
+                "category_id": None,
+                "sdg_number": 5,
+                "max_count": 12,
+            },
+        )()
+    )
+
+    quota = service.get_sdg_quota(2025, 5)
+    assert quota is not None
+    assert quota.sdg_number == 5
+    assert quota.max_count == 12

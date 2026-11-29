@@ -1,5 +1,5 @@
 """
-IdeaScope – Quotas router (AI usage tracking).
+IdeaScope – Quotas router (acceptance limits per category/SDG).
 Owner: Member 3 (Sarmad Arshad)
 """
 
@@ -10,7 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.core.deps import get_current_user, get_db
+from app.core.deps import get_current_user, get_db, require_admin
 from app.models.user import User
 from app.schemas.quotas import QuotaCreate, QuotaResponse, QuotaUpdate
 from app.services.quota_service import QuotaService
@@ -24,21 +24,23 @@ async def list_quotas(
     current_user: Annotated[User, Depends(get_current_user)],
     skip: int = 0,
     limit: int = 100,
-    entity_type: str | None = None,
-    entity_id: int | None = None,
+    year: int | None = None,
+    kind: str | None = None,
+    category_id: int | None = None,
+    sdg_number: int | None = None,
 ):
     """List all quotas with filters."""
     service = QuotaService(db)
-    return service.list_quotas(skip, limit, entity_type, entity_id)
+    return service.list_quotas(skip, limit, year, kind, category_id, sdg_number)
 
 
 @router.post("/", response_model=QuotaResponse, status_code=status.HTTP_201_CREATED)
 async def create_quota(
     quota: QuotaCreate,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
-    """Create a new quota."""
+    """Create a new quota (admin only)."""
     service = QuotaService(db)
     return service.create_quota(quota)
 
@@ -48,9 +50,9 @@ async def update_quota(
     quota_id: int,
     update_data: QuotaUpdate,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
-    """Update a quota."""
+    """Update a quota (admin only)."""
     service = QuotaService(db)
     updated = service.update_quota(quota_id, update_data)
     if not updated:

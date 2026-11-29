@@ -20,12 +20,12 @@ from app.models.past_project import PastProject
 from app.models.past_project_sdg import past_project_sdgs
 from app.worker.queue import enqueue_job
 
-# ══════════════════════════════════════════════════════════════════════════════
-# ⚠️  COLUMN MAPPING CONFIGURATION
-# ══════════════════════════════════════════════════════════════════════════════
+# ==============================================================================
+# COLUMN MAPPING CONFIGURATION
+# ==============================================================================
 # Column mapping for Excel/CSV import.
-# From design requirements: ID, Project Title, Project Category, Project Related to SDG, Project Abstract
-# No Year column; batch is supplied by admin form field.
+# From design requirements: ID, Project Title, Project Category, Project Related
+# to SDG, Project Abstract. No Year column; batch is supplied by admin form field.
 DEFAULT_COLUMN_MAPPING = {
     "id": "ID",
     "title": "Project Title",
@@ -45,7 +45,7 @@ def get_column_mapping(db: Session) -> dict[str, str]:
     return DEFAULT_COLUMN_MAPPING
 
 
-# ══════════════════════════════════════════════════════════════════════════════
+# ==============================================================================
 
 
 class ImportResult:
