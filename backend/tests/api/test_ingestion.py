@@ -120,12 +120,11 @@ def test_normalize_sdg_empty():
 
 def test_normalize_project_type():
     """Test project type normalization."""
-    assert normalize_project_type("Web Application") == "web"
-    assert normalize_project_type("Mobile App") == "mobile"
-    assert normalize_project_type("Machine Learning") == "ml"
-    assert normalize_project_type("Data Science") == "data"
-    assert normalize_project_type("IoT System") == "iot"
-    assert normalize_project_type("Unknown Type") == "other"
+    assert normalize_project_type("Research based Project") == "research"
+    assert normalize_project_type("Product Based / Service Based Project") == "product_service"
+    assert normalize_project_type("Research + Product Based") == "both"
+    assert normalize_project_type("Web app") == "unclear"
+    assert normalize_project_type("Unknown Type") == "unclear"
     assert normalize_project_type("") is None
 
 

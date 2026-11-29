@@ -69,4 +69,3 @@ def handle_import_file(db: Session, job: Job) -> None:
         batch.status = "failed"
         db.commit()
         raise
-

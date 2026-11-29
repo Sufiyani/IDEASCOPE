@@ -65,7 +65,7 @@ def normalize_sdg_text(text: str) -> list[int]:
 def normalize_project_type(text: str) -> str | None:
     """
     Normalize project type strings.
-    
+
     Maps file text to design values: research, product_service, both, unclear.
 
     Args:
@@ -78,11 +78,11 @@ def normalize_project_type(text: str) -> str | None:
         return None
 
     t = text.lower().strip()
-    
+
     # Check for research and product/service keywords
     r = "research" in t
-    p = ("product" in t or "service" in t)
-    
+    p = "product" in t or "service" in t
+
     if r and p:
         return "both"
     elif r:
