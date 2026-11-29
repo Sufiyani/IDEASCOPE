@@ -38,7 +38,7 @@ def is_duplicate(db: Session, title: str, abstract: str) -> tuple[bool, int | No
         threshold = DEFAULT_SIMILARITY_THRESHOLD
 
     # Query all existing projects
-    stmt = select(PastProject.id, PastProject.raw_title, PastProject.raw_abstract)
+    stmt = select(PastProject.id, PastProject.title, PastProject.abstract)
     rows = db.execute(stmt).all()
 
     for row in rows:
@@ -57,9 +57,7 @@ def is_duplicate(db: Session, title: str, abstract: str) -> tuple[bool, int | No
     return False, None
 
 
-def find_potential_duplicates(
-    db: Session, title: str, abstract: str, top_n: int = 5
-) -> list[dict]:
+def find_potential_duplicates(db: Session, title: str, abstract: str, top_n: int = 5) -> list[dict]:
     """
     Find top N most similar past projects (for admin review).
 
@@ -78,7 +76,7 @@ def find_potential_duplicates(
     except ValueError:
         threshold = DEFAULT_SIMILARITY_THRESHOLD - 10
 
-    stmt = select(PastProject.id, PastProject.raw_title, PastProject.raw_abstract)
+    stmt = select(PastProject.id, PastProject.title, PastProject.abstract)
     rows = db.execute(stmt).all()
 
     matches = []

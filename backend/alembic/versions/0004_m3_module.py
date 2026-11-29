@@ -36,9 +36,7 @@ def upgrade() -> None:
         sa.Column("created_count", sa.Integer(), nullable=False, server_default=sa.text("0")),
         sa.Column("duplicate_count", sa.Integer(), nullable=False, server_default=sa.text("0")),
         sa.Column("failed_count", sa.Integer(), nullable=False, server_default=sa.text("0")),
-        sa.Column(
-            "status", sa.Text(), nullable=False, server_default=sa.text("'processing'")
-        ),
+        sa.Column("status", sa.Text(), nullable=False, server_default=sa.text("'processing'")),
         sa.Column("uploaded_by", sa.BigInteger(), nullable=True),
         sa.Column(
             "created_at",
@@ -49,9 +47,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["uploaded_by"], ["users.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        "ix_import_batches_created_at", "import_batches", ["created_at"], unique=False
-    )
+    op.create_index("ix_import_batches_created_at", "import_batches", ["created_at"], unique=False)
 
     # 2. past_projects (27 columns, design v1.1 section 4.7)
     op.create_table(
@@ -70,9 +66,7 @@ def upgrade() -> None:
         sa.Column("supervisor", sa.Text(), nullable=True),
         sa.Column("primary_category_id", sa.SmallInteger(), nullable=True),
         sa.Column("secondary_category_id", sa.SmallInteger(), nullable=True),
-        sa.Column(
-            "status", sa.Text(), nullable=False, server_default=sa.text("'pending'")
-        ),
+        sa.Column("status", sa.Text(), nullable=False, server_default=sa.text("'pending'")),
         sa.Column("needs_review", sa.Boolean(), nullable=False, server_default=sa.text("false")),
         sa.Column("review_notes", sa.Text(), nullable=True),
         sa.Column("duplicate_of_id", sa.BigInteger(), nullable=True),
@@ -90,9 +84,7 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(["import_batch_id"], ["import_batches.id"], ondelete="SET NULL"),
         sa.ForeignKeyConstraint(["primary_category_id"], ["categories.id"], ondelete="SET NULL"),
-        sa.ForeignKeyConstraint(
-            ["secondary_category_id"], ["categories.id"], ondelete="SET NULL"
-        ),
+        sa.ForeignKeyConstraint(["secondary_category_id"], ["categories.id"], ondelete="SET NULL"),
         sa.ForeignKeyConstraint(["duplicate_of_id"], ["past_projects.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("ref_code", name="uq_past_projects_ref_code"),
@@ -109,9 +101,7 @@ def upgrade() -> None:
         sa.Column("past_project_id", sa.BigInteger(), nullable=False),
         sa.Column("sdg_number", sa.SmallInteger(), nullable=False),
         sa.Column("source", sa.Text(), nullable=False, server_default=sa.text("'file'")),
-        sa.ForeignKeyConstraint(
-            ["past_project_id"], ["past_projects.id"], ondelete="CASCADE"
-        ),
+        sa.ForeignKeyConstraint(["past_project_id"], ["past_projects.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["sdg_number"], ["sdgs.number"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("past_project_id", "sdg_number"),
     )
@@ -219,12 +209,8 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
         ),
         sa.ForeignKeyConstraint(["proposal_id"], ["proposals.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(
-            ["primary_category_id"], ["categories.id"], ondelete="RESTRICT"
-        ),
-        sa.ForeignKeyConstraint(
-            ["secondary_category_id"], ["categories.id"], ondelete="RESTRICT"
-        ),
+        sa.ForeignKeyConstraint(["primary_category_id"], ["categories.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["secondary_category_id"], ["categories.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("proposal_id", name="uq_final_scopes_proposal_id"),
     )
@@ -265,13 +251,9 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
         ),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint(
-            "entity_type", "entity_id", "period", name="uq_quotas_entity_period"
-        ),
+        sa.UniqueConstraint("entity_type", "entity_id", "period", name="uq_quotas_entity_period"),
     )
-    op.create_index(
-        "ix_quotas_entity", "quotas", ["entity_type", "entity_id"], unique=False
-    )
+    op.create_index("ix_quotas_entity", "quotas", ["entity_type", "entity_id"], unique=False)
 
     # 9. settings
     op.create_table(

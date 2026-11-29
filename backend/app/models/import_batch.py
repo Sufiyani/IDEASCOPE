@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import text, BigInteger, ForeignKey, Integer, SmallInteger, Text, DateTime
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -59,7 +59,7 @@ class ImportBatch(Base):
     )
 
     # Relationships
-    uploaded_by_user: Mapped["User | None"] = relationship("User")
-    past_projects: Mapped[list["PastProject"]] = relationship(
+    uploaded_by_user: Mapped[User | None] = relationship("User")
+    past_projects: Mapped[list[PastProject]] = relationship(
         "PastProject", back_populates="import_batch"
     )

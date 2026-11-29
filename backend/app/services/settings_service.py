@@ -5,12 +5,19 @@ Owner: Member 3 (Sarmad Arshad)
 
 from __future__ import annotations
 
-from typing import Optional
-
 from sqlalchemy.orm import Session
 
 from app.models.setting import Setting
 from app.schemas.settings import SettingUpdate
+
+
+def get_setting_value(db: Session, key: str, default: str = "") -> str:
+    """
+    Helper function to get a setting value by key.
+    Returns the setting value as a string, or the default if not found.
+    """
+    setting = db.query(Setting).filter(Setting.key == key).first()
+    return setting.value if setting else default
 
 
 class SettingsService:
@@ -23,13 +30,11 @@ class SettingsService:
         """List all settings."""
         return self.db.query(Setting).offset(skip).limit(limit).all()
 
-    def get_setting(self, key: str) -> Optional[Setting]:
+    def get_setting(self, key: str) -> Setting | None:
         """Get a setting by key."""
         return self.db.query(Setting).filter(Setting.key == key).first()
 
-    def update_setting(
-        self, key: str, data: SettingUpdate, updated_by: int
-    ) -> Optional[Setting]:
+    def update_setting(self, key: str, data: SettingUpdate, updated_by: int) -> Setting | None:
         """Update a setting value."""
         setting = self.get_setting(key)
 

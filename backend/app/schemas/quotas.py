@@ -6,10 +6,8 @@ Owner: Member 3 (Sarmad Arshad)
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
 
 from pydantic import BaseModel, Field
-
 
 # ── Request Schemas ──────────────────────────────────────────────────────────
 
@@ -18,7 +16,7 @@ class QuotaCreate(BaseModel):
     """Create a new quota."""
 
     entity_type: str = Field(..., pattern=r"^(user|group|global)$")
-    entity_id: Optional[int] = None
+    entity_id: int | None = None
     period: str = Field(..., pattern=r"^(daily|weekly|monthly)$")
     limit_requests: int = Field(..., ge=0)
     limit_tokens: int = Field(..., ge=0)
@@ -29,10 +27,10 @@ class QuotaCreate(BaseModel):
 class QuotaUpdate(BaseModel):
     """Update a quota."""
 
-    limit_requests: Optional[int] = Field(None, ge=0)
-    limit_tokens: Optional[int] = Field(None, ge=0)
-    used_requests: Optional[int] = Field(None, ge=0)
-    used_tokens: Optional[int] = Field(None, ge=0)
+    limit_requests: int | None = Field(None, ge=0)
+    limit_tokens: int | None = Field(None, ge=0)
+    used_requests: int | None = Field(None, ge=0)
+    used_tokens: int | None = Field(None, ge=0)
 
 
 # ── Response Schemas ─────────────────────────────────────────────────────────
@@ -43,7 +41,7 @@ class QuotaResponse(BaseModel):
 
     id: int
     entity_type: str
-    entity_id: Optional[int]
+    entity_id: int | None
     period: str
     limit_requests: int
     used_requests: int

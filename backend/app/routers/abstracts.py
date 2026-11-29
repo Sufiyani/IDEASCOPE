@@ -9,16 +9,16 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user, get_db
 from app.models.user import User
 from app.schemas.abstracts import (
+    ImportBatchResponse,
     PastProjectCreate,
     PastProjectResponse,
     PastProjectUpdate,
-    ImportBatchResponse,
 )
 from app.services.abstract_service import AbstractService
 
@@ -91,7 +91,6 @@ async def delete_abstract(
     deleted = service.delete_past_project(abstract_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Past project not found")
-    return None
 
 
 @router.post("/{abstract_id}/reprocess", response_model=PastProjectResponse)

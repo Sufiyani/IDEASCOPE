@@ -3,6 +3,7 @@ IdeaScope – Ingestion tests.
 Owner: Member 3 (Sarmad Arshad)
 
 Tests for text extraction, deduplication, and normalization.
+Now uses Postgres test DB from conftest.py (supports ARRAY types).
 """
 
 import tempfile
@@ -10,30 +11,11 @@ from pathlib import Path
 
 import pytest
 from docx import Document as DocxDocument
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 
 from app.ingestion.dedupe import find_potential_duplicates, is_duplicate
 from app.ingestion.normalize import normalize_project_type, normalize_sdg_text
 from app.ingestion.text_extract import TextExtractionError, extract_text_from_file
-from app.models.base import Base
 from app.models.past_project import PastProject
-
-# Test database
-TEST_DATABASE_URL = "sqlite:///:memory:"
-engine = create_engine(TEST_DATABASE_URL)
-TestSessionLocal = sessionmaker(bind=engine)
-
-
-@pytest.fixture
-def db():
-    """Create test database session."""
-    Base.metadata.create_all(bind=engine)
-    session = TestSessionLocal()
-    yield session
-    session.close()
-    Base.metadata.drop_all(bind=engine)
-
 
 # ── Text Extraction Tests ─────────────────────────────────────────────────────
 
@@ -154,9 +136,10 @@ def test_is_duplicate_exact_match(db):
     """Test duplicate detection with exact match."""
     # Create existing project
     proj = PastProject(
-        raw_title="Test Project Title",
-        raw_abstract="This is a test abstract for duplicate detection.",
-        year=2024,
+        title="Test Project Title",
+        abstract="This is a test abstract for duplicate detection.",
+        batch="2024F",
+        content_hash="test_hash_1",
     )
     db.add(proj)
     db.commit()
@@ -172,9 +155,10 @@ def test_is_duplicate_exact_match(db):
 def test_is_duplicate_similar(db):
     """Test duplicate detection with similar text."""
     proj = PastProject(
-        raw_title="Machine Learning for Healthcare",
-        raw_abstract="A system that uses ML algorithms to predict diseases.",
-        year=2024,
+        title="Machine Learning for Healthcare",
+        abstract="A system that uses ML algorithms to predict diseases.",
+        batch="2024F",
+        content_hash="test_hash_2",
     )
     db.add(proj)
     db.commit()
@@ -191,9 +175,10 @@ def test_is_duplicate_similar(db):
 def test_is_duplicate_different(db):
     """Test duplicate detection with different projects."""
     proj = PastProject(
-        raw_title="E-commerce Website",
-        raw_abstract="An online shopping platform with payment gateway.",
-        year=2024,
+        title="E-commerce Website",
+        abstract="An online shopping platform with payment gateway.",
+        batch="2024F",
+        content_hash="test_hash_3",
     )
     db.add(proj)
     db.commit()
@@ -210,17 +195,27 @@ def test_is_duplicate_different(db):
 def test_find_potential_duplicates(db):
     """Test finding top N potential duplicates."""
     # Create multiple projects
+    import hashlib
+    
     projects = [
         ("Web App for Education", "Online learning platform"),
         ("Education Management System", "School management software"),
         ("Healthcare Monitoring", "Patient monitoring system"),
     ]
-    for title, abstract in projects:
-        db.add(PastProject(raw_title=title, raw_abstract=abstract, year=2024))
+    for i, (title, abstract) in enumerate(projects, 1):
+        content_hash = hashlib.md5(f"{title}|{abstract}".encode()).hexdigest()
+        db.add(PastProject(
+            title=title,
+            abstract=abstract,
+            batch="2024F",
+            content_hash=content_hash
+        ))
     db.commit()
 
     # Find matches for similar project
-    matches = find_potential_duplicates(db, "Educational Web Application", "E-learning platform", top_n=2)
+    matches = find_potential_duplicates(
+        db, "Educational Web Application", "E-learning platform", top_n=2
+    )
 
     assert len(matches) <= 2
     if matches:

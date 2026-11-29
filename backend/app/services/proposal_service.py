@@ -5,8 +5,6 @@ Owner: Member 3 (Sarmad Arshad)
 
 from __future__ import annotations
 
-from typing import Optional
-
 from sqlalchemy.orm import Session
 
 from app.models.document import Document
@@ -43,7 +41,7 @@ class ProposalService:
         return proposal
 
     def list_proposals(
-        self, skip: int = 0, limit: int = 100, group_id: Optional[int] = None
+        self, skip: int = 0, limit: int = 100, group_id: int | None = None
     ) -> list[Proposal]:
         """List proposals with filters."""
         query = self.db.query(Proposal)
@@ -51,13 +49,11 @@ class ProposalService:
             query = query.filter(Proposal.group_id == group_id)
         return query.offset(skip).limit(limit).all()
 
-    def get_proposal(self, proposal_id: int) -> Optional[Proposal]:
+    def get_proposal(self, proposal_id: int) -> Proposal | None:
         """Get a proposal by ID."""
         return self.db.query(Proposal).filter(Proposal.id == proposal_id).first()
 
-    def update_proposal(
-        self, proposal_id: int, data: ProposalUpdate
-    ) -> Optional[Proposal]:
+    def update_proposal(self, proposal_id: int, data: ProposalUpdate) -> Proposal | None:
         """Update a proposal."""
         proposal = self.get_proposal(proposal_id)
         if not proposal:
@@ -80,7 +76,7 @@ class ProposalService:
         mime_type: str,
         doc_type: str,
         uploaded_by: int,
-    ) -> Optional[Document]:
+    ) -> Document | None:
         """Upload a document for a proposal."""
         proposal = self.get_proposal(proposal_id)
         if not proposal:
@@ -100,7 +96,7 @@ class ProposalService:
         self.db.refresh(document)
         return document
 
-    def trigger_analysis(self, proposal_id: int) -> Optional[Proposal]:
+    def trigger_analysis(self, proposal_id: int) -> Proposal | None:
         """Trigger AI analysis for a proposal."""
         proposal = self.get_proposal(proposal_id)
         if not proposal:
@@ -112,20 +108,14 @@ class ProposalService:
         self.db.refresh(proposal)
         return proposal
 
-    def create_final_scope(
-        self, proposal_id: int, data: FinalScopeCreate
-    ) -> Optional[FinalScope]:
+    def create_final_scope(self, proposal_id: int, data: FinalScopeCreate) -> FinalScope | None:
         """Create final scope for a proposal."""
         proposal = self.get_proposal(proposal_id)
         if not proposal:
             return None
 
         # Check if final scope already exists
-        existing = (
-            self.db.query(FinalScope)
-            .filter(FinalScope.proposal_id == proposal_id)
-            .first()
-        )
+        existing = self.db.query(FinalScope).filter(FinalScope.proposal_id == proposal_id).first()
         if existing:
             return None
 
@@ -144,10 +134,6 @@ class ProposalService:
         self.db.refresh(final_scope)
         return final_scope
 
-    def get_final_scope(self, proposal_id: int) -> Optional[FinalScope]:
+    def get_final_scope(self, proposal_id: int) -> FinalScope | None:
         """Get final scope for a proposal."""
-        return (
-            self.db.query(FinalScope)
-            .filter(FinalScope.proposal_id == proposal_id)
-            .first()
-        )
+        return self.db.query(FinalScope).filter(FinalScope.proposal_id == proposal_id).first()

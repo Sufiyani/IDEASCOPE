@@ -6,10 +6,9 @@ Owner: Member 3 (Sarmad Arshad)
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
-
 
 # ── Request Schemas ──────────────────────────────────────────────────────────
 
@@ -20,19 +19,19 @@ class ProposalCreate(BaseModel):
     group_id: int
     year: int = Field(..., ge=2020, le=2030)
     title: str = Field(..., min_length=1, max_length=500)
-    project_type: Optional[str] = Field(None, pattern=r"^(research|product_service)$")
+    project_type: str | None = Field(None, pattern=r"^(research|product_service)$")
     form_data: dict[str, Any]
-    idea_text: Optional[str] = None
+    idea_text: str | None = None
 
 
 class ProposalUpdate(BaseModel):
     """Update a proposal."""
 
-    title: Optional[str] = Field(None, min_length=1, max_length=500)
-    project_type: Optional[str] = Field(None, pattern=r"^(research|product_service)$")
-    form_data: Optional[dict[str, Any]] = None
-    idea_text: Optional[str] = None
-    status: Optional[str] = None
+    title: str | None = Field(None, min_length=1, max_length=500)
+    project_type: str | None = Field(None, pattern=r"^(research|product_service)$")
+    form_data: dict[str, Any] | None = None
+    idea_text: str | None = None
+    status: str | None = None
 
 
 class DocumentUpload(BaseModel):
@@ -45,7 +44,7 @@ class FinalScopeCreate(BaseModel):
     """Create final scope for a proposal."""
 
     primary_category_id: int
-    secondary_category_id: Optional[int] = None
+    secondary_category_id: int | None = None
     sdg_numbers: list[int] = Field(..., min_items=1, max_items=17)
     features: dict[str, Any] = Field(default_factory=dict)
 
@@ -60,12 +59,12 @@ class ProposalResponse(BaseModel):
     group_id: int
     year: int
     title: str
-    project_type: Optional[str]
+    project_type: str | None
     form_data: dict[str, Any]
-    idea_document_id: Optional[int]
-    idea_text: Optional[str]
+    idea_document_id: int | None
+    idea_text: str | None
     status: str
-    submitted_at: Optional[datetime]
+    submitted_at: datetime | None
     created_by: int
     created_at: datetime
     updated_at: datetime
@@ -97,7 +96,7 @@ class FinalScopeResponse(BaseModel):
     id: int
     proposal_id: int
     primary_category_id: int
-    secondary_category_id: Optional[int]
+    secondary_category_id: int | None
     features: dict[str, Any]
     confirmed_at: datetime
     created_at: datetime

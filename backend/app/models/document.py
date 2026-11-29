@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, ForeignKey, Integer, SmallInteger, Text, DateTime, text
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, SmallInteger, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -57,8 +57,8 @@ class Document(Base):
     )
 
     # Relationships
-    group: Mapped["Group"] = relationship("Group")
-    proposal: Mapped["Proposal | None"] = relationship(
+    group: Mapped[Group] = relationship("Group")
+    proposal: Mapped[Proposal | None] = relationship(
         "Proposal", foreign_keys=[proposal_id], back_populates="documents"
     )
-    created_by_user: Mapped["User"] = relationship("User")
+    created_by_user: Mapped[User] = relationship("User")

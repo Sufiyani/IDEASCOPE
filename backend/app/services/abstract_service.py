@@ -6,7 +6,6 @@ Owner: Member 3 (Sarmad Arshad)
 from __future__ import annotations
 
 import hashlib
-from typing import Optional
 
 from sqlalchemy.orm import Session
 
@@ -21,14 +20,10 @@ class AbstractService:
     def __init__(self, db: Session):
         self.db = db
 
-    def create_past_project(
-        self, data: PastProjectCreate, created_by: int
-    ) -> PastProject:
+    def create_past_project(self, data: PastProjectCreate, created_by: int) -> PastProject:
         """Create a new past project."""
         # Generate content hash for deduplication
-        content_hash = hashlib.md5(
-            f"{data.title}|{data.abstract}".encode()
-        ).hexdigest()
+        content_hash = hashlib.md5(f"{data.title}|{data.abstract}".encode()).hexdigest()
 
         project = PastProject(
             title=data.title,
@@ -52,8 +47,8 @@ class AbstractService:
         self,
         skip: int = 0,
         limit: int = 100,
-        batch: Optional[str] = None,
-        status_filter: Optional[str] = None,
+        batch: str | None = None,
+        status_filter: str | None = None,
     ) -> list[PastProject]:
         """List past projects with filters."""
         query = self.db.query(PastProject)
@@ -65,13 +60,11 @@ class AbstractService:
 
         return query.offset(skip).limit(limit).all()
 
-    def get_past_project(self, project_id: int) -> Optional[PastProject]:
+    def get_past_project(self, project_id: int) -> PastProject | None:
         """Get a past project by ID."""
         return self.db.query(PastProject).filter(PastProject.id == project_id).first()
 
-    def update_past_project(
-        self, project_id: int, data: PastProjectUpdate
-    ) -> Optional[PastProject]:
+    def update_past_project(self, project_id: int, data: PastProjectUpdate) -> PastProject | None:
         """Update a past project."""
         project = self.get_past_project(project_id)
         if not project:
@@ -108,7 +101,7 @@ class AbstractService:
         self.db.commit()
         return True
 
-    def reprocess_past_project(self, project_id: int) -> Optional[PastProject]:
+    def reprocess_past_project(self, project_id: int) -> PastProject | None:
         """Reprocess a past project (mark for re-extraction/analysis)."""
         project = self.get_past_project(project_id)
         if not project:
@@ -120,6 +113,6 @@ class AbstractService:
         self.db.refresh(project)
         return project
 
-    def get_import_batch(self, batch_id: int) -> Optional[ImportBatch]:
+    def get_import_batch(self, batch_id: int) -> ImportBatch | None:
         """Get import batch by ID."""
         return self.db.query(ImportBatch).filter(ImportBatch.id == batch_id).first()

@@ -29,9 +29,9 @@ class SDG(Base):
     name: Mapped[str] = mapped_column(Text, nullable=False)
 
     # Relationships (many-to-many)
-    past_projects: Mapped[list["PastProject"]] = relationship(
+    past_projects: Mapped[list[PastProject]] = relationship(
         "PastProject", secondary="past_project_sdgs", back_populates="sdgs"
     )
-    final_scopes: Mapped[list["FinalScope"]] = relationship(
+    final_scopes: Mapped[list[FinalScope]] = relationship(
         "FinalScope", secondary="final_scope_sdgs", back_populates="sdgs"
     )

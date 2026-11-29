@@ -17,7 +17,6 @@ from app.ingestion.dedupe import is_duplicate
 from app.ingestion.normalize import normalize_sdg_text
 from app.models.import_batch import ImportBatch
 from app.models.past_project import PastProject, PastProjectSDG
-from app.services.settings_service import get_setting_value
 from app.worker.queue import enqueue_job
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -116,7 +115,7 @@ def import_excel_file(
         for idx, row in df.iterrows():
             try:
                 _process_row(db, row, col_map, batch_id, actor_id, result)
-            except Exception as e:
+            except (ValueError, KeyError, AttributeError) as e:
                 result.failed += 1
                 result.errors.append(f"Row {idx + 2}: {e!s}")
 
@@ -131,7 +130,7 @@ def import_excel_file(
                 batch.error = "; ".join(result.errors[:5])  # First 5 errors
             db.flush()
 
-    except Exception as e:
+    except (OSError, ValueError, KeyError) as e:
         result.errors.append(f"Import failed: {e!s}")
         if batch:
             batch.status = "failed"
@@ -170,7 +169,7 @@ def _process_row(
         raise ValueError(f"Invalid year value: {year_val}")
 
     # Check for duplicates
-    is_dup, dup_id = is_duplicate(db, title, abstract)
+    is_dup, _dup_id = is_duplicate(db, title, abstract)
     if is_dup:
         result.duplicates += 1
         return

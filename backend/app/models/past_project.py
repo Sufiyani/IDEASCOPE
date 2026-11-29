@@ -16,12 +16,12 @@ from sqlalchemy import (
     ARRAY,
     BigInteger,
     Boolean,
+    DateTime,
     ForeignKey,
     Integer,
     SmallInteger,
     Text,
     UniqueConstraint,
-    DateTime,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -92,23 +92,26 @@ class PastProject(Base):
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"), onupdate=datetime.utcnow
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
+        onupdate=datetime.utcnow,
     )
 
     # Relationships
-    import_batch: Mapped["ImportBatch | None"] = relationship(
+    import_batch: Mapped[ImportBatch | None] = relationship(
         "ImportBatch", back_populates="past_projects"
     )
-    primary_category: Mapped["Category | None"] = relationship(
+    primary_category: Mapped[Category | None] = relationship(
         "Category", foreign_keys=[primary_category_id]
     )
-    secondary_category: Mapped["Category | None"] = relationship(
+    secondary_category: Mapped[Category | None] = relationship(
         "Category", foreign_keys=[secondary_category_id]
     )
-    duplicate_of: Mapped["PastProject | None"] = relationship(
+    duplicate_of: Mapped[PastProject | None] = relationship(
         "PastProject", remote_side=[id], foreign_keys=[duplicate_of_id]
     )
-    sdgs: Mapped[list["SDG"]] = relationship(
+    sdgs: Mapped[list[SDG]] = relationship(
         "SDG", secondary="past_project_sdgs", back_populates="past_projects"
     )
 

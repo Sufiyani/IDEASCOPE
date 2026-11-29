@@ -6,10 +6,9 @@ Owner: Member 3 (Sarmad Arshad)
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
-from pydantic import BaseModel, Field
-
+from pydantic import BaseModel
 
 # ── Request Schemas ──────────────────────────────────────────────────────────
 
@@ -18,7 +17,7 @@ class SettingUpdate(BaseModel):
     """Update a setting value."""
 
     value: Any
-    description: Optional[str] = None
+    description: str | None = None
 
 
 # ── Response Schemas ─────────────────────────────────────────────────────────
@@ -30,8 +29,8 @@ class SettingResponse(BaseModel):
     id: int
     key: str
     value: Any
-    description: Optional[str]
-    updated_by: Optional[int]
+    description: str | None
+    updated_by: int | None
     created_at: datetime
     updated_at: datetime
 

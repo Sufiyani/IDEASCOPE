@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import text, BigInteger, ForeignKey, SmallInteger, Text, DateTime
+from sqlalchemy import BigInteger, DateTime, ForeignKey, SmallInteger, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -70,19 +70,22 @@ class Proposal(Base):
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"), onupdate=datetime.utcnow
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
+        onupdate=datetime.utcnow,
     )
 
     # Relationships
-    group: Mapped["Group"] = relationship("Group")
-    idea_document: Mapped["Document | None"] = relationship(
+    group: Mapped[Group] = relationship("Group")
+    idea_document: Mapped[Document | None] = relationship(
         "Document", foreign_keys=[idea_document_id]
     )
-    created_by_user: Mapped["User"] = relationship("User")
-    final_scope: Mapped["FinalScope | None"] = relationship(
+    created_by_user: Mapped[User] = relationship("User")
+    final_scope: Mapped[FinalScope | None] = relationship(
         "FinalScope", back_populates="proposal", uselist=False
     )
-    documents: Mapped[list["Document"]] = relationship(
+    documents: Mapped[list[Document]] = relationship(
         "Document",
         foreign_keys="[Document.proposal_id]",
         back_populates="proposal",

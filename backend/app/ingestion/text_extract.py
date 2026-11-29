@@ -17,8 +17,6 @@ import pymupdf  # PyMuPDF (fitz)
 class TextExtractionError(Exception):
     """Raised when text extraction fails."""
 
-    pass
-
 
 def extract_text_from_file(file_path: str | Path) -> str:
     """

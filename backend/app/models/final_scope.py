@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import text, BigInteger, ForeignKey, SmallInteger, Text, DateTime
+from sqlalchemy import BigInteger, DateTime, ForeignKey, SmallInteger, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -53,17 +53,20 @@ class FinalScope(Base):
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"), onupdate=datetime.utcnow
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
+        onupdate=datetime.utcnow,
     )
 
     # Relationships
-    proposal: Mapped["Proposal"] = relationship("Proposal", back_populates="final_scope")
-    primary_category: Mapped["Category"] = relationship(
+    proposal: Mapped[Proposal] = relationship("Proposal", back_populates="final_scope")
+    primary_category: Mapped[Category] = relationship(
         "Category", foreign_keys=[primary_category_id]
     )
-    secondary_category: Mapped["Category | None"] = relationship(
+    secondary_category: Mapped[Category | None] = relationship(
         "Category", foreign_keys=[secondary_category_id]
     )
-    sdgs: Mapped[list["SDG"]] = relationship(
+    sdgs: Mapped[list[SDG]] = relationship(
         "SDG", secondary="final_scope_sdgs", back_populates="final_scopes"
     )
