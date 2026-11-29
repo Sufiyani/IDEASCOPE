@@ -25,7 +25,7 @@ from app.services.proposal_service import ProposalService
 router = APIRouter(prefix="/proposals", tags=["proposals"])
 
 
-@router.post("/", response_model=ProposalResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=ProposalResponse, status_code=status.HTTP_201_CREATED)
 async def create_proposal(
     proposal: ProposalCreate,
     db: Annotated[Session, Depends(get_db)],
@@ -36,7 +36,7 @@ async def create_proposal(
     return service.create_proposal(proposal, current_user.id)
 
 
-@router.get("/", response_model=list[ProposalResponse])
+@router.get("", response_model=list[ProposalResponse])
 async def list_proposals(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],

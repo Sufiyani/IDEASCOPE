@@ -7,13 +7,13 @@ Endpoints for managing past project abstracts and Excel imports.
 
 from __future__ import annotations
 
-import tempfile
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.deps import get_current_user, get_db, require_admin
 from app.models.user import User
 from app.schemas.abstracts import (
@@ -60,18 +60,17 @@ async def import_excel(
             detail="File must be Excel (.xlsx, .xls) or CSV (.csv)",
         )
 
-    # Save file to temp directory
-    temp_dir = Path(tempfile.gettempdir()) / "ideascope_imports"
+    # Save file to shared volume (mounted at /data/uploads in both api and worker)
+    temp_dir = Path(settings.upload_dir) / "imports"
     temp_dir.mkdir(parents=True, exist_ok=True)
 
     # Create unique filename with batch label
     temp_file = temp_dir / f"{batch}_{file.filename}"
 
     try:
-        # Write file
+        # Read file async, write synchronously
         contents = await file.read()
-        with open(temp_file, "wb") as f:
-            f.write(contents)
+        temp_file.write_bytes(contents)
 
         # Create ImportBatch record
         from app.models.import_batch import ImportBatch
@@ -126,7 +125,7 @@ async def get_import_batch_status(
     return batch
 
 
-@router.post("/", response_model=PastProjectResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=PastProjectResponse, status_code=status.HTTP_201_CREATED)
 async def create_abstract(
     abstract: PastProjectCreate,
     db: Annotated[Session, Depends(get_db)],
@@ -137,7 +136,7 @@ async def create_abstract(
     return service.create_past_project(abstract, current_user.id)
 
 
-@router.get("/", response_model=list[PastProjectResponse])
+@router.get("", response_model=list[PastProjectResponse])
 async def list_abstracts(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],

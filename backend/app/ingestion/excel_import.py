@@ -94,10 +94,19 @@ def import_excel_file(
         else:
             df = pd.read_excel(path)
 
+        # Clean headers: strip whitespace and remove non-breaking spaces
+        df.columns = [str(c).replace("\xa0", " ").strip() for c in df.columns]
+
         result.total_rows = len(df)
 
         # Get column mapping
         col_map = get_column_mapping(db)
+
+        # Update col_map to find the actual project_type column (may have long descriptive text)
+        for col in df.columns:
+            if col.startswith("Project Category"):
+                col_map["project_type"] = col
+                break
 
         # Validate required columns
         required = ["title", "abstract"]
@@ -186,6 +195,7 @@ def _process_row(
         project_type=project_type,
         content_hash=content_hash,
         batch=batch_label,
+        abstract_words=len(abstract.split()),
     )
     db.add(proj)
     db.flush()

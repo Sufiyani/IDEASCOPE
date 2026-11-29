@@ -18,7 +18,7 @@ from app.services.settings_service import SettingsService
 router = APIRouter(prefix="/settings", tags=["settings"])
 
 
-@router.get("/", response_model=list[SettingResponse])
+@router.get("", response_model=list[SettingResponse])
 async def list_settings(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],

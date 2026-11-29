@@ -39,3 +39,10 @@ huggingface/
 tree.txt
 *.log
 .DS_Store
+
+# Agent workflow artifacts
+.agents/
+
+# Temporary confirmation files
+FINAL_PUSH_CONFIRMATION.md
+IMPLEMENTATION_COMPLETE.md

@@ -18,7 +18,7 @@ from app.services.quota_service import QuotaService
 router = APIRouter(prefix="/quotas", tags=["quotas"])
 
 
-@router.get("/", response_model=list[QuotaResponse])
+@router.get("", response_model=list[QuotaResponse])
 async def list_quotas(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
@@ -34,7 +34,7 @@ async def list_quotas(
     return service.list_quotas(skip, limit, year, kind, category_id, sdg_number)
 
 
-@router.post("/", response_model=QuotaResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=QuotaResponse, status_code=status.HTTP_201_CREATED)
 async def create_quota(
     quota: QuotaCreate,
     db: Annotated[Session, Depends(get_db)],
