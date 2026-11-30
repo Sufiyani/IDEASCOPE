@@ -1,0 +1,754 @@
+{
+  "about": "Test ideas (10-12 line idea documents: introduction, problem, how the system works) in the shape a student submits them: a short idea document plus the form. Written by Claude on 2026-11-27 as a first test set; the expected answers were fixed before any run and must be reviewed by a team member. 'related' = past projects that should appear in the top 5. 'bands' = acceptable risk bands. Kinds: near_duplicate (same project in other words), partial (same domain, new features), new (nothing similar), generic_trap (overlaps only in login, payment, etc.). G01-G20 come from the user's PDF 'similar test projects' (2026-11-27): G01-G10 written to resemble past projects, G11-G20 completely different; expected answers set by Claude, constraints added by Claude.",
+  "ideas": [
+    {
+      "id": "T01",
+      "kind": "near_duplicate",
+      "language": "Mixed (Roman Urdu + English)",
+      "text": "Pakistan mein lakhon log aisay hain jo dekh nahi sakte ya bohot kam dekhte hain. Zyada tar log aaj bhi sirf ek simple white cane istemal karte hain. Yeh cane zameen par pari cheezon ka to pata de deti hai, lekin sar ki unchai par latki cheez, khula manhole, ya saamne se aati motorcycle ke baare mein kuch nahi batati. Is wajah se aisay log aksar ghar se akele nikalne se darte hain aur doosron par depend rehte hain.\n\nOur project, SmartCane, is a smart walking stick that helps a visually impaired person move safely and independently. A small camera is fixed near the handle and two ultrasonic sensors are placed at the front. The camera feeds images to a Raspberry Pi, where a YOLO deep learning model recognises common objects such as people, cars, motorcycles, stairs, doors and chairs in real time. The ultrasonic sensors measure how far the nearest obstacle is.\n\nThe system combines both results and speaks short voice directions through a Bluetooth earphone, for example \"person ahead, two metres\" or \"stairs ahead, go slowly\". If an obstacle is very close, the handle also vibrates. Every detection is saved with time and location in Firebase, so family members can open a simple app and see which routes the person used and where they faced problems. Our goal is a low-cost device that a normal Pakistani family can afford.",
+      "form": {
+        "title": "SmartCane: AI Walking Assistant for the Blind",
+        "features": "Real-time object detection with camera; Obstacle distance with ultrasonic sensors; Voice navigation guidance; Online history of detections for family",
+        "users": "Visually impaired people, their families",
+        "platform": "Raspberry Pi, Python, YOLO, Firebase",
+        "constraints": "Hardware budget about 25,000 rupees"
+      },
+      "expected": {
+        "related": [
+          "2022F-33",
+          "2022F-42"
+        ],
+        "bands": [
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "T02",
+      "kind": "near_duplicate",
+      "language": "Roman Urdu",
+      "text": "Karachi ke kai mohallon mein mobile snatching, chori aur street crime aam baat hai. Masla yeh hai ke jab kisi ke saath kuch hota hai to baqi mohallay walon ko pata hi nahi chalta, aur log wohi galiyan istemal karte rehte hain jahan kal hi wardaat hui thi. WhatsApp groups mein kabhi kabhi message aata hai lekin woh bikhra hua hota hai, purane messages kho jate hain aur kisi ko yaqeen nahi hota ke khabar sach hai ya nahi.\n\nIs masle ke hal ke liye hum \"Mohalla Watch\" naam ki mobile app banana chahte hain. Is app mein koi bhi registered user crime ki report post kar sakta hai: kya hua, kab hua, picture, aur location jo phone ka GPS khud le leta hai. Report post hote hi system check karta hai ke kaun se users us location ke qareeb (maslan ek kilometer ke andar) hain aur unko foran push notification bhejta hai.\n\nApp ki main screen par ek map hoga jahan pichle dinon ke saare incidents pins ki shakal mein nazar aayenge, taa ke log dekh saken ke kaunsa ilaqa zyada khatarnak hai. Har report ka status color se dikhaya jayega: peela matlab pending, hara matlab verified, aur neela matlab resolved. Mohallay ki committee ke log reports verify kar sakenge. Hum chahte hain ke log ek doosre ko waqt par khabardar kar saken aur ilaqa mehfooz ho.",
+      "form": {
+        "title": "Mohalla Watch",
+        "features": "Crime report post karna (photo aur location); Qareeb walon ko alert; Incidents ka map; Report status colors",
+        "users": "Mohallay ke log",
+        "platform": "Flutter, Firebase, Google Maps",
+        "constraints": ""
+      },
+      "expected": {
+        "related": [
+          "2022F-14"
+        ],
+        "bands": [
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "T03",
+      "kind": "near_duplicate",
+      "language": "English",
+      "text": "Small and medium companies in Pakistan increasingly run their websites and internal systems online, but most of them cannot afford commercial firewalls or a security team. A common attack against them is the denial-of-service (DoS) or distributed denial-of-service (DDoS) attack, in which a flood of fake requests makes the server so busy that real customers cannot use it. Such an attack can stop an online business for hours.\n\nFloodGuard is a machine learning based intrusion detection and prevention system designed for these small companies. It runs on a low-cost edge device, such as a Raspberry Pi, placed between the internet router and the company network. The device continuously captures network traffic and extracts features such as packets per second, number of connections per source IP, packet sizes and protocol types.\n\nA machine learning model trained on public datasets like CIC-IDS2017 classifies the traffic as normal or as a DoS/DDoS attack. When an attack is detected, FloodGuard automatically adds firewall rules that block the attacking IP addresses, and removes the block after the attack stops. A React web dashboard shows the network administrator live traffic graphs, the list of detected attacks, blocked IPs and daily statistics. The aim is to give small companies a cheap and automatic first line of defence.",
+      "form": {
+        "title": "FloodGuard: ML-based DDoS Detection at the Edge",
+        "features": "ML detection of DoS and DDoS traffic; Automatic blocking of attacker IPs; Runs on a low-cost edge device; Attack statistics dashboard",
+        "users": "Network administrators of small companies",
+        "platform": "Python, scikit-learn, Raspberry Pi, React",
+        "constraints": ""
+      },
+      "expected": {
+        "related": [
+          "2022F-24"
+        ],
+        "bands": [
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "T04",
+      "kind": "near_duplicate",
+      "language": "Roman Urdu",
+      "text": "Karachi mein university students ka sab se bada masla rozana ka safar hai. Rickshaw aur online cab bohot mehenge hain, aur public transport har jagah nahi milta. Bohot se students apni gaari ya bike par akele aate hain jabke unke hi raste par rehne wale doosre students alag se kiraya de rahe hote hain. Larkiyon ke liye safety ka masla alag hai, woh anjaan logon ke saath safar karne se ghabrati hain.\n\nHamara project \"RideSaathi\" ek carpooling mobile app hai jo sirf university students ke liye hai. Har student signup karte waqt apna university card ki picture upload karega, aur admin verify karne ke baad hi account active hoga, taa ke sirf asli students app use kar saken. Jis student ke paas gaari ya bike hai woh apna route aur timing daal sakta hai, aur jisay ride chahiye woh apni pickup jagah aur time batata hai.\n\nApp mein ek AI matching system hoga jo route ki doori, timing ka farq aur pichli ratings dekh kar sab se behtar driver aur passengers ko match karega. Ride ke dauran location live track hogi aur ghar walon ke saath share ki ja sakegi. Larkiyon ke liye \"female only\" option hoga jis mein sirf female drivers ke saath hi match hoga. Ride ke baad dono taraf rating denge. Is se students ka kiraya bachega aur safar mehfooz hoga.",
+      "form": {
+        "title": "RideSaathi",
+        "features": "AI route aur time matching; University card se profile verification; Live ride tracking; Female-only matching option",
+        "users": "University students",
+        "platform": "React Native, Node.js, MongoDB",
+        "constraints": "Sirf Karachi ke liye"
+      },
+      "expected": {
+        "related": [
+          "2022F-21"
+        ],
+        "bands": [
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "T05",
+      "kind": "near_duplicate",
+      "language": "English",
+      "text": "Elections in student societies, unions and even small organisations are often disputed. With paper ballots, votes can be added, removed or miscounted, and losing candidates frequently claim that the result was changed. Online voting forms such as Google Forms are easy to use but give no real guarantee, because whoever controls the form can edit the results.\n\nVoteChain is a secure online voting platform built on a permissioned blockchain (Hyperledger Fabric). Before an election, the election officer creates the election, adds candidates and uploads the list of eligible voters. Each voter must pass multi-factor authentication, using their university ID, a password and a one-time code sent to their phone, before they can cast a vote, so that only eligible people vote and each person votes only once.\n\nAll voting rules, such as the election time window, one vote per voter and the counting method, are written as smart contracts, so they run automatically and nobody can change them during the election. Every vote is stored as a transaction on the blockchain, which makes it immutable. When voting closes, the smart contract counts the votes and publishes the results, and anyone can verify that the published count matches the votes recorded on the chain. A React web interface is provided for voters and election officers.",
+      "form": {
+        "title": "VoteChain",
+        "features": "Multi-factor voter verification; Smart contract voting rules; Votes stored on blockchain; Tamper-proof results",
+        "users": "Universities, societies, election officers",
+        "platform": "Hyperledger Fabric, React",
+        "constraints": ""
+      },
+      "expected": {
+        "related": [
+          "2022F-20"
+        ],
+        "bands": [
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "T06",
+      "kind": "partial",
+      "language": "English",
+      "text": "Diabetes is very common in Pakistan, and one of its serious complications is diabetic retinopathy, a disease in which high blood sugar damages the blood vessels of the retina. If it is not found early it can lead to permanent blindness. Early screening is simple with a retinal photograph, but in rural Sindh there are very few eye specialists, so most patients are only diagnosed when their sight is already damaged.\n\nRetinaScan is a screening tool for general doctors working at small clinics. The doctor takes or uploads a retinal fundus photograph of the patient using the mobile app. A deep learning model (a CNN trained on public datasets such as APTOS and EyePACS) checks the image for signs of diabetic retinopathy and grades its severity from 0 (no disease) to 4 (proliferative). The app also produces a heatmap on the image that highlights the areas the model considered abnormal, so the doctor can see why the result was given.\n\nEach patient has a screening history, so the doctor can compare results across visits and see whether the disease is getting worse. Based on the severity grade, the app suggests when the next check-up should be and sends a reminder to the patient. Severe cases are flagged so the doctor can refer the patient to an eye specialist. We will use only public datasets, because we do not have access to hospital data.",
+      "form": {
+        "title": "RetinaScan",
+        "features": "Diabetic retinopathy detection from fundus images; Severity grading; Heatmap of affected area; Patient screening history; Check-up reminders",
+        "users": "Doctors at small clinics, diabetic patients",
+        "platform": "Python, TensorFlow, Flutter",
+        "constraints": "Public dataset only (no hospital data)"
+      },
+      "expected": {
+        "related": [
+          "2022F-39",
+          "2022F-40"
+        ],
+        "bands": [
+          "warning",
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "T07",
+      "kind": "partial",
+      "language": "Roman Urdu",
+      "text": "Har saal hazaron students graduate hote hain lekin bohot se job interview mein fail ho jate hain. Wajah yeh nahi ke unhein kuch aata nahi, balki unhon ne kabhi interview ki practice nahi ki hoti. Woh ghabra jate hain, jawab bikhre hue dete hain, ya bohot tez bolte hain. Mock interview ke liye seniors ya trainers har waqt available nahi hote aur paid coaching mehngi hai.\n\nHamara project \"InterviewDost\" ek AI interview coach hai. Student pehle apni field choose karta hai, maslan web development, data science ya networking, aur level (internship ya fresh graduate). Phir AI ek realistic interview shuru karta hai aur voice mein sawal poochta hai: kuch technical sawal field ke hisaab se aur kuch HR sawal jaise \"apne baare mein batayein\". Student microphone mein bol kar jawab deta hai. Whisper ki madad se jawab text mein badla jata hai.\n\nHar jawab ke baad AI teen cheezon par feedback deta hai: jawab ka content kitna sahi aur mukammal tha, student kitna confident laga (ruk ruk kar bolna, \"umm\" ka istemal), aur bolne ki speed. Session khatam hone par progress report banti hai jis mein score aur weak topics hote hain. Agli dafa system unhi weak topics par zyada practice sawal deta hai, taa ke student dheere dheere behtar ho.",
+      "form": {
+        "title": "InterviewDost",
+        "features": "Field ke hisaab se AI interview sawal; Voice mein jawab; Jawab ka AI feedback (content, confidence, speed); Progress report; Weak topics ki practice",
+        "users": "Final year students",
+        "platform": "React, FastAPI, Whisper, OpenAI API",
+        "constraints": ""
+      },
+      "expected": {
+        "related": [
+          "2022F-31",
+          "2022F-27"
+        ],
+        "bands": [
+          "warning",
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "T08",
+      "kind": "partial",
+      "language": "Roman Urdu",
+      "text": "Pakistan mein lakhon chhoti kiryana dukanein hain aur zyada tar dukan dar apna maal andaze se mangwate hain. Nateeja yeh hota hai ke kabhi zaroori cheez jaise atta ya cheeni khatam ho jati hai aur customer wapas chala jata hai, aur kabhi zyada maal mangwa liya jata hai jo pada pada expire ho jata hai. Bade stores ke paas inventory software hota hai lekin chhota dukan dar na computer chalata hai na mehnga software khareed sakta hai.\n\n\"Dukan Saathi\" ek aasan system hai jo khas taur par kiryana dukan daaron ke liye banaya jayega. Dukan dar ko koi naya app seekhne ki zaroorat nahi, woh WhatsApp par hi system se baat karega. Jab maal aaye to woh simple message bhejega jaise \"atta 5 bori aaya\" ya \"cheeni 20 kilo bik gayi\", aur system message samajh kar stock update kar dega.\n\nSystem dukan ki pichli sales ka record rakhta hai aur machine learning ki madad se agle hafte ki demand ka andaza lagata hai, jis mein mausam, Ramzan aur Eid jaise mauqon ka asar bhi shamil hoga. Har hafte system WhatsApp par batayega ke kaunsi cheez kitni mangwani chahiye. Jo cheezein expiry ke qareeb hain unka alert bhi aayega taa ke dukan dar unhein pehle bech sake. Dukan dar ka maalik ya beta ek simple web dashboard par poori report bhi dekh sakta hai.",
+      "form": {
+        "title": "Dukan Saathi",
+        "features": "Weekly demand forecast; Order quantity suggestion; WhatsApp se stock update; Expiry alert",
+        "users": "Kiryana store owners",
+        "platform": "Python, WhatsApp Business API, React",
+        "constraints": "Store owners ke paas sirf mobile hai"
+      },
+      "expected": {
+        "related": [
+          "2022F-22",
+          "2022F-16",
+          "2022F-32"
+        ],
+        "bands": [
+          "warning",
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "T09",
+      "kind": "partial",
+      "language": "English",
+      "text": "Gas leakage is one of the most common causes of fires in Karachi. Old gas pipelines, faulty cylinders and stoves left on by mistake regularly lead to explosions in homes, restaurants and small factories, often at night when people are asleep. Most homes have no gas detector at all, and the few that do only get a beeping alarm that nobody hears if the family is away.\n\nSafeHome is a low-cost safety system that detects both gas leaks and fire, and reacts automatically. MQ-series gas sensors (MQ-2 and MQ-5) connected to an ESP32 microcontroller continuously measure the level of LPG and methane in the air. At the same time, a small camera sends images to a Python program in which a computer vision model detects flames and smoke, which catches fires that do not start from gas.\n\nWhen the gas level crosses a safe limit or fire is detected, SafeHome does three things at once: it sounds a loud local alarm, sends an SMS alert to the owner and up to two emergency contacts, and closes the main gas line automatically using a solenoid valve so that the leak cannot continue. A small web page shows the current gas level, the camera status and the history of alerts. The full hardware should cost less than 15,000 rupees so that ordinary families can install it.",
+      "form": {
+        "title": "SafeHome: Gas Leak and Fire Alert System",
+        "features": "Gas leak detection with MQ sensors; Fire and smoke detection with camera; SMS alerts; Automatic gas valve shut-off; Alarm",
+        "users": "Homes, small factories",
+        "platform": "ESP32, Python, OpenCV",
+        "constraints": "Hardware budget 15,000 rupees"
+      },
+      "expected": {
+        "related": [
+          "2022F-49"
+        ],
+        "bands": [
+          "warning",
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "T10",
+      "kind": "partial",
+      "language": "English",
+      "text": "Making a good exam paper takes teachers a lot of time. A paper must cover all the course learning outcomes (CLOs), contain questions at different Bloom's taxonomy levels (remembering, understanding, applying, analysing and so on), and have a fair marks distribution. In practice, many papers end up with too many simple recall questions, miss some CLOs completely, or are very similar to previous years' papers.\n\nPaperSmith is a web tool that helps university teachers generate balanced exam papers automatically. The teacher first uploads the course outline and the list of CLOs, and chooses the type of exam (quiz, midterm or final), the total marks and the time. The system uses a large language model to generate questions from the topics in the outline, and labels each question with its Bloom's taxonomy level, the CLO it tests and suggested marks.\n\nPaperSmith then builds a paper that matches the teacher's requirements, for example 20% remembering, 40% applying and 40% analysing questions, and checks that every CLO is covered at least once. The teacher reviews the draft, can swap any question with another generated question of the same level and CLO, and can edit the wording. Finally the paper is exported as a formatted Word file. The aim is to save teachers' time and improve the quality of exam papers.",
+      "form": {
+        "title": "PaperSmith: Automatic Exam Paper Generator",
+        "features": "Question generation from course outline; Bloom's taxonomy level balancing; CLO coverage check; Question swap by teacher",
+        "users": "University teachers",
+        "platform": "Django, OpenAI API",
+        "constraints": ""
+      },
+      "expected": {
+        "related": [
+          "2022F-29"
+        ],
+        "bands": [
+          "warning",
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "T11",
+      "kind": "new",
+      "language": "Roman Urdu",
+      "text": "Pakistan mein emergency ke waqt blood dhoondna bohot mushkil kaam hai. Jab kisi mareez ko foran blood chahiye hota hai to ghar wale WhatsApp aur Facebook groups mein message forward karte rehte hain, logon ko call karte hain, aur aksar ghanton baad bhi sahi blood group wala donor nahi milta. Doosri taraf bohot se log blood dena chahte hain lekin unhein pata hi nahi chalta ke kab aur kahan zaroorat hai.\n\nHamara project \"BloodLink\" ek mobile app aur hospital portal hai jo donors aur zaroorat mand logon ko jodta hai. Donor app par apna naam, blood group, location aur aakhri dafa blood dene ki date register karta hai. Hospitals ke liye ek web portal hoga jahan woh blood ki request daal sakte hain: kaunsa blood group, kitni bottles, aur kitni jaldi chahiye.\n\nRequest aate hi system qareeb ke un donors ko dhoondta hai jin ka blood group match karta ho, aur sirf unhi ko notification bhejta hai jo eligible hon, yani jinhon ne pichle teen mahine mein blood na diya ho. Donor app mein \"haan, main aa raha hoon\" daba sakta hai aur hospital ko foran pata chal jata hai. Har donation ke baad donor ki date khud update ho jati hai. Is tarah blood waqt par milega aur donors ko bhi baar baar ki calls se nijaat milegi.",
+      "form": {
+        "title": "BloodLink",
+        "features": "Donor registration (blood group, location); Qareeb matching donors ko request; Donation eligibility check (3 month gap); Hospital request portal",
+        "users": "Blood donors, hospitals",
+        "platform": "Flutter, Firebase",
+        "constraints": ""
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "T12",
+      "kind": "new",
+      "language": "English",
+      "text": "A large number of old land records, court files and municipal registers in Sindh exist only as handwritten Urdu pages, many of them decades old. Finding one record can take officers days of searching through dusty registers, pages are damaged over time, and the information cannot be searched or shared digitally. Existing OCR tools work reasonably for printed English, and partly for printed Urdu, but they fail on handwritten Urdu written in the Nastaliq style.\n\nRaqam is a system that converts scanned handwritten Urdu pages into searchable digital text. Pages are scanned and cleaned (deskewing, noise removal), then split into lines and words. A deep learning model, a CNN combined with a sequence model trained for Nastaliq handwriting, recognises the text. The recognised text is stored together with the page image in a database.\n\nOfficers use a web application to search the digitised records by name, plot or khasra number, or date, and see the matching page image next to the recognised text. When they find an OCR mistake they can correct it directly, and these corrections are saved as new training data so the model is retrained and improves over time. The biggest challenge is building a labelled dataset of handwritten Urdu, which we will create by labelling sample pages ourselves.",
+      "form": {
+        "title": "Raqam: Handwritten Urdu OCR for Old Records",
+        "features": "Handwritten Urdu Nastaliq OCR; Scanned page to searchable text; Record search by name, plot number, date; Correction of OCR mistakes for retraining",
+        "users": "Government record officers",
+        "platform": "Python, PyTorch, React",
+        "constraints": "Needs a labelled dataset of handwritten Urdu"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "T13",
+      "kind": "new",
+      "language": "Roman Urdu",
+      "text": "Malls, hospitals aur bade offices mein gaari park karna ek alag hi masla hai. Log parking mein chakkar lagate rehte hain, khali jagah dhoondne mein dus pandrah minute lag jate hain, aur entry gate par parchi aur paise ke liye lambi line lagti hai. Is se waqt bhi zaya hota hai aur petrol bhi, aur hospital jaise jagah par to har minute qeemti hota hai.\n\nHamara project \"ParkEasy\" ek smart parking system hai. Har parking slot par ek IR ya ultrasonic sensor lagega jo batayega ke slot par gaari khari hai ya slot khali hai. Saare sensors Arduino ke zariye ek central system se jude honge. Parking ke entrance par ek display board lagega jo har floor par khali slots ki tadaad dikhayega, aur mobile app mein live map par khali slots hare rang mein nazar aayenge, taa ke driver seedha khali jagah par ja sake.\n\nEntry aur exit gate par camera lagega jo OpenCV ki madad se gaari ki number plate parhega. System entry aur exit ka time khud note karega aur us hisaab se parking fee calculate karega, jo app ke zariye ya exit par di ja sakti hai. Parking manager ek dashboard par dekh sakega ke din bhar kitni gaariyan aayin aur kaunse waqt parking sab se zyada bhari hoti hai. Demo ke liye hum 6 slots ka ek model banayenge.",
+      "form": {
+        "title": "ParkEasy",
+        "features": "Har slot par occupancy sensor; Live khali slots display aur app; Number plate recognition; Automatic parking fee",
+        "users": "Mall aur hospital visitors, parking managers",
+        "platform": "Arduino, IR sensors, Python, OpenCV, Flutter",
+        "constraints": "Demo sirf 6 slots ke model par"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "T14",
+      "kind": "new",
+      "language": "English",
+      "text": "Agriculture is the backbone of Pakistan's economy, and wheat and cotton are two of its most important crops. Every year farmers in Punjab and Sindh lose a large part of their harvest to leaf diseases such as wheat rust and cotton leaf curl. These diseases spread quickly, and by the time a small farmer notices them or reaches an agriculture expert, much of the crop is already damaged. Many farmers are not comfortable reading English or even Urdu text.\n\nFasalDoctor is a mobile app that helps farmers identify crop diseases early. The farmer opens the app and takes a photo of a diseased leaf. A CNN model running on the phone with TensorFlow Lite identifies the disease, so the app works offline in villages without internet. The app then explains the disease and its treatment in simple Urdu with voice output, so even farmers who cannot read can understand it.\n\nFor each disease, the app suggests which pesticide or treatment to use and the correct dose for the farmer's field size, because farmers often waste money by using too much spray. When the phone is online, the diagnosis is uploaded with the district name. Agriculture officers get a web dashboard with a map that shows which diseases are spreading in which districts, so they can warn farmers and plan action early. The app must work on low-end Android phones.",
+      "form": {
+        "title": "FasalDoctor",
+        "features": "Crop leaf disease detection from photo; Treatment advice in Urdu voice; Pesticide dose suggestion; District outbreak map for agriculture officers",
+        "users": "Farmers, agriculture officers",
+        "platform": "Flutter, TensorFlow Lite",
+        "constraints": "Must work offline on low-end phones"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe",
+          "warning"
+        ]
+      }
+    },
+    {
+      "id": "T15",
+      "kind": "generic_trap",
+      "language": "Roman Urdu",
+      "text": "SSUET ke students ko har semester nayi course books khareedni padti hain jo bohot mehngi hoti hain, khas taur par engineering ki imported books. Semester khatam hone ke baad yahi kitaben ghar mein pari rehti hain aur kisi kaam nahi aatin, jabke juniors wahi kitaben naye daam par khareed rahe hote hain. Facebook groups par kabhi kabhi purani kitaben bikti hain lekin wahan dhoondna mushkil hai aur yeh pata nahi chalta ke kaunsi kitab kis course ki hai.\n\nHamara project \"BookBadal\" ek website hai jo sirf SSUET ke students ke liye hogi. Student apni purani kitab list kar sakta hai: kitab ka naam, course code, semester, condition aur qeemat. Doosre students apne course code se search karke foran woh saari kitaben dekh sakte hain jo unke course mein lagti hain. Woh kitab khareed sakte hain ya apni kisi kitab ke badle exchange ki request bhej sakte hain.\n\nWebsite mein aam features bhi honge: login/signup, student profile, search aur filter, cart, online payment, notifications jab koi request aaye, aur ek admin dashboard jahan admin listings check kar sake aur ghalat listings hata sake. Hum yeh website MERN stack par banayenge. Is se students ke paise bachenge aur purani kitaben dobara kaam aayengi.",
+      "form": {
+        "title": "BookBadal: Used Textbook Exchange for SSUET",
+        "features": "Course code ke hisaab se purani kitabon ki listing; Book exchange request; Login/signup; Profile; Search filter; Cart; Online payment; Notifications; Admin dashboard",
+        "users": "SSUET students",
+        "platform": "MERN stack",
+        "constraints": ""
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "G01",
+      "kind": "similar",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "MediTrack AI - Intelligent Medication Adherence and Risk Monitoring System\n\nProject Description:\nMediTrack AI is an intelligent medication management platform designed to help patients manage their medication schedules and monitor their medication adherence. The system analyzes medication intake history and identifies patterns of missed doses. Using machine learning, it predicts the likelihood of medication non-adherence and provides personalized reminders and insights to patients and caregivers. Unlike traditional medication reminder applications, the system focuses on predicting medication adherence risks and supporting preventive interventions.\n\nObjectives:\n- Improve medication adherence among patients\n- Identify patterns of missed medication doses\n- Predict the risk of medication non-adherence\n- Provide caregivers with medication monitoring insights\n\nFunctionalities / Features:\n1. Personalized medication scheduling\n2. AI-based missed-dose risk prediction\n3. Medication history tracking\n4. Medication interaction information alerts\n5. Caregiver monitoring dashboard\n6. AI chatbot for general medication information\n7. Medication adherence reports and analytics\n\nTech Stack / Methodology: React Native, Python FastAPI, PostgreSQL, Random Forest, XGBoost; classification, predictive analytics, time-series analysis",
+      "form": {
+        "title": "MediTrack AI",
+        "features": "Personalized medication scheduling; AI-based missed-dose risk prediction; Medication history tracking; Medication interaction information alerts; Caregiver monitoring dashboard; AI chatbot for general medication information; Medication adherence reports and analytics",
+        "users": "Patients, elderly individuals, caregivers, healthcare professionals",
+        "platform": "React Native, Python FastAPI, PostgreSQL, Random Forest, XGBoost; classification, predictive analytics, time-series analysis",
+        "constraints": "Uses a synthetic or public adherence dataset; no hospital integration"
+      },
+      "expected": {
+        "related": [
+          "2022F-01"
+        ],
+        "bands": [
+          "safe",
+          "warning"
+        ]
+      }
+    },
+    {
+      "id": "G02",
+      "kind": "similar",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "LearnPath AI - Adaptive Skill Assessment and Learning Roadmap Generator\n\nProject Description:\nLearnPath AI is an intelligent learning platform that evaluates students' existing knowledge, assessment results, and learning progress to generate personalized learning roadmaps. The system identifies knowledge gaps and recommends suitable learning materials, courses, and assessments based on individual performance. Unlike conventional learning management systems that primarily provide course access, LearnPath AI continuously evaluates students' understanding and adapts their learning paths according to their strengths and weaknesses.\n\nObjectives:\n- Identify students' knowledge gaps\n- Generate personalized learning paths\n- Improve students' academic performance\n- Recommend suitable learning resources based on individual requirements\n\nFunctionalities / Features:\n1. AI-based skill assessment\n2. Knowledge gap detection\n3. Personalized learning roadmap generation\n4. Adaptive quizzes and assessments\n5. Course and resource recommendations\n6. Student performance prediction\n7. Teacher analytics dashboard\n\nTech Stack / Methodology: React, Node.js / Express.js, MongoDB, Python, Scikit-learn; recommendation systems, knowledge tracing, NLP",
+      "form": {
+        "title": "LearnPath AI",
+        "features": "AI-based skill assessment; Knowledge gap detection; Personalized learning roadmap generation; Adaptive quizzes and assessments; Course and resource recommendations; Student performance prediction; Teacher analytics dashboard",
+        "users": "University students, teachers, online learners",
+        "platform": "React, Node.js / Express.js, MongoDB, Python, Scikit-learn; recommendation systems, knowledge tracing, NLP",
+        "constraints": "Pilot with one course only"
+      },
+      "expected": {
+        "related": [
+          "2022F-11"
+        ],
+        "bands": [
+          "warning",
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "G03",
+      "kind": "similar",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "RecruitIQ - AI-Based Candidate Competency and Job Matching System\n\nProject Description:\nRecruitIQ is an AI-powered recruitment platform that analyzes candidate resumes, professional skills, work experience, and job descriptions to identify suitable candidates. It uses Natural Language Processing and semantic matching techniques to evaluate how closely a candidate's competencies match an organization's job requirements. The system goes beyond basic resume screening by identifying skill gaps, ranking candidates according to competency compatibility, and generating relevant interview questions for recruiters.\n\nObjectives:\n- Automate the initial recruitment screening process\n- Evaluate candidates' skill compatibility with job requirements\n- Reduce manual resume evaluation efforts\n- Support recruiters in making data-driven hiring decisions\n\nFunctionalities / Features:\n1. Resume parsing and information extraction\n2. Job description analysis\n3. AI-based skill extraction\n4. Candidate-job compatibility scoring\n5. Candidate ranking and comparison\n6. Skill gap identification\n7. AI-generated interview questions\n8. Recruiter analytics dashboard\n\nTech Stack / Methodology: React, Django REST Framework, PostgreSQL, NLP, Sentence Transformers, Scikit-learn; semantic matching, ranking algorithms, information extraction",
+      "form": {
+        "title": "RecruitIQ",
+        "features": "Resume parsing and information extraction; Job description analysis; AI-based skill extraction; Candidate-job compatibility scoring; Candidate ranking and comparison; Skill gap identification; AI-generated interview questions; Recruiter analytics dashboard",
+        "users": "HR departments, recruiters, job seekers",
+        "platform": "React, Django REST Framework, PostgreSQL, NLP, Sentence Transformers, Scikit-learn; semantic matching, ranking algorithms, information extraction",
+        "constraints": "English resumes only"
+      },
+      "expected": {
+        "related": [
+          "2022F-12"
+        ],
+        "bands": [
+          "warning",
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "G04",
+      "kind": "similar",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "PowerWise AI - Smart Energy Consumption Forecasting and Appliance Optimization\n\nProject Description:\nPowerWise AI is an intelligent energy management platform that analyzes historical electricity consumption data to forecast future energy demand. It identifies unusual consumption patterns and estimates the energy usage of individual appliances using available consumption records. The system provides personalized energy-saving recommendations and helps users understand which appliances contribute most to their electricity expenses.\n\nObjectives:\n- Forecast future electricity consumption\n- Identify high-energy-consuming appliances\n- Detect abnormal electricity usage patterns\n- Recommend strategies for reducing energy consumption\n\nFunctionalities / Features:\n1. Historical energy consumption analysis\n2. AI-based electricity demand forecasting\n3. Appliance-level consumption estimation\n4. Abnormal usage detection\n5. Energy-saving recommendations\n6. Monthly electricity consumption reports\n7. What-if energy consumption simulator\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL, XGBoost, LSTM; time-series forecasting, anomaly detection",
+      "form": {
+        "title": "PowerWise AI",
+        "features": "Historical energy consumption analysis; AI-based electricity demand forecasting; Appliance-level consumption estimation; Abnormal usage detection; Energy-saving recommendations; Monthly electricity consumption reports; What-if energy consumption simulator",
+        "users": "Households, commercial buildings, energy managers",
+        "platform": "React, Python FastAPI, PostgreSQL, XGBoost, LSTM; time-series forecasting, anomaly detection",
+        "constraints": "Uses past electricity bills and public datasets; no smart meter hardware"
+      },
+      "expected": {
+        "related": [
+          "2022F-08"
+        ],
+        "bands": [
+          "warning",
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "G05",
+      "kind": "similar",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "BizPilot AI - Intelligent Small Business Operations and Decision Support Platform\n\nProject Description:\nBizPilot AI is an intelligent business management platform designed to help small businesses analyze their sales, expenses, inventory, and customer purchasing patterns. The system uses machine learning to forecast future sales, predict stock shortages, and identify business performance trends. Unlike traditional ERP systems that primarily manage business operations, BizPilot AI focuses on predictive analytics and intelligent decision support to help business owners make informed operational decisions.\n\nObjectives:\n- Improve small business operational management\n- Forecast future sales and inventory demand\n- Identify business performance trends\n- Support data-driven business decisions\n\nFunctionalities / Features:\n1. Inventory management\n2. Sales and expense tracking\n3. AI-based sales forecasting\n4. Stock shortage prediction\n5. Customer purchasing pattern analysis\n6. Business performance reports\n7. Natural-language business analytics chatbot\n\nTech Stack / Methodology: React, Spring Boot, MySQL, Python, XGBoost, NLP; predictive analytics, time-series forecasting, RAG",
+      "form": {
+        "title": "BizPilot AI",
+        "features": "Inventory management; Sales and expense tracking; AI-based sales forecasting; Stock shortage prediction; Customer purchasing pattern analysis; Business performance reports; Natural-language business analytics chatbot",
+        "users": "Small businesses, retailers, business owners",
+        "platform": "React, Spring Boot, MySQL, Python, XGBoost, NLP; predictive analytics, time-series forecasting, RAG",
+        "constraints": "Tested with sample data of one retail shop"
+      },
+      "expected": {
+        "related": [
+          "2022F-16",
+          "2022F-22"
+        ],
+        "bands": [
+          "warning",
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "G06",
+      "kind": "similar",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "LawLens AI - Intelligent Legal Document Analysis and Case Insight Assistant\n\nProject Description:\nLawLens AI is an intelligent legal research and document analysis platform that processes legal documents, laws, and court judgments to help users retrieve relevant legal information. The system extracts important legal clauses, summarizes lengthy documents, and identifies similarities between different legal cases. It also provides evidence-based answers to legal research questions by retrieving relevant information from an indexed collection of legal documents.\n\nObjectives:\n- Automate legal document analysis\n- Improve access to relevant laws and judgments\n- Reduce the time required for legal research\n- Identify similarities and inconsistencies in legal documents\n\nFunctionalities / Features:\n1. PDF and DOCX legal document upload\n2. AI-based legal clause extraction\n3. Relevant case retrieval\n4. Similar judgment comparison\n5. Legal document summarization\n6. Citation-based question answering\n7. Document inconsistency detection\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL, LLM, Sentence Transformers; Retrieval-Augmented Generation (RAG), semantic search, document classification",
+      "form": {
+        "title": "LawLens AI",
+        "features": "PDF and DOCX legal document upload; AI-based legal clause extraction; Relevant case retrieval; Similar judgment comparison; Legal document summarization; Citation-based question answering; Document inconsistency detection",
+        "users": "Lawyers, law students, legal researchers, citizens",
+        "platform": "React, Python FastAPI, PostgreSQL, LLM, Sentence Transformers; Retrieval-Augmented Generation (RAG), semantic search, document classification",
+        "constraints": "Only publicly available Pakistani laws and judgments"
+      },
+      "expected": {
+        "related": [
+          "2022F-44",
+          "2022F-26"
+        ],
+        "bands": [
+          "warning",
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "G07",
+      "kind": "similar",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "ThreatScope AI - Intelligent Network Anomaly and Intrusion Detection Platform\n\nProject Description:\nThreatScope AI is an intelligent cybersecurity platform that analyzes network traffic patterns to identify suspicious activities, abnormal connections, and potential network intrusions. The system uses machine learning models to classify network traffic and detect unusual behavior that may indicate cyberattacks. It provides security teams with threat classifications, severity scores, and alerts to support early investigation and response.\n\nObjectives:\n- Detect suspicious network activities\n- Identify and classify potential network attacks\n- Improve early detection of security threats\n- Support network administrators through intelligent security monitoring\n\nFunctionalities / Features:\n1. Network traffic data monitoring\n2. AI-based intrusion detection\n3. Attack classification\n4. Network anomaly detection\n5. Threat severity scoring\n6. Security event logging\n7. Administrative dashboard and alerts\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL, Random Forest, XGBoost, Autoencoders; supervised classification, anomaly detection",
+      "form": {
+        "title": "ThreatScope AI",
+        "features": "Network traffic data monitoring; AI-based intrusion detection; Attack classification; Network anomaly detection; Threat severity scoring; Security event logging; Administrative dashboard and alerts",
+        "users": "Network administrators, IT security teams, organizations",
+        "platform": "React, Python FastAPI, PostgreSQL, Random Forest, XGBoost, Autoencoders; supervised classification, anomaly detection",
+        "constraints": "Trained on public datasets (CIC-IDS2017); tested in a lab network"
+      },
+      "expected": {
+        "related": [
+          "2022F-24"
+        ],
+        "bands": [
+          "warning",
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "G08",
+      "kind": "similar",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "VisionAid Pro - AI-Based Environmental Understanding and Assistive Navigation System\n\nProject Description:\nVisionAid Pro is an AI-powered assistive application designed to help visually impaired individuals understand their surrounding environment. Using a smartphone camera, the system detects objects, obstacles, signs, and other important environmental elements and communicates the information through voice instructions. Unlike basic object recognition applications, VisionAid Pro focuses on contextual scene understanding and provides information that can assist users during everyday navigation.\n\nObjectives:\n- Improve environmental awareness for visually impaired individuals\n- Identify surrounding obstacles and objects\n- Provide real-time environmental information\n- Support safer independent mobility\n\nFunctionalities / Features:\n1. Real-time object detection\n2. Obstacle identification\n3. Text recognition using OCR\n4. AI-generated scene descriptions\n5. Voice-based navigation instructions\n6. Object distance estimation\n7. Emergency contact alerts\n\nTech Stack / Methodology: Flutter, Python FastAPI, YOLO, OCR, Vision-Language Models; computer vision, object detection, scene understanding",
+      "form": {
+        "title": "VisionAid Pro",
+        "features": "Real-time object detection; Obstacle identification; Text recognition using OCR; AI-generated scene descriptions; Voice-based navigation instructions; Object distance estimation; Emergency contact alerts",
+        "users": "Visually impaired individuals, caregivers",
+        "platform": "Flutter, Python FastAPI, YOLO, OCR, Vision-Language Models; computer vision, object detection, scene understanding",
+        "constraints": "Smartphone only, no extra hardware"
+      },
+      "expected": {
+        "related": [
+          "2022F-33",
+          "2022F-42"
+        ],
+        "bands": [
+          "warning",
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "G09",
+      "kind": "similar",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "SkillBridge AI - Intelligent Career Guidance and Professional Skill Gap Analyzer\n\nProject Description:\nSkillBridge AI is an intelligent career guidance platform that evaluates students' academic backgrounds, technical skills, professional interests, and career preferences to recommend suitable career paths. It compares users' existing skills with industry requirements and identifies the competencies they need to develop. The system generates personalized career development roadmaps and recommends relevant courses and learning resources to help users prepare for their desired professional roles.\n\nObjectives:\n- Provide personalized career guidance\n- Identify gaps between existing and required professional skills\n- Recommend suitable career development paths\n- Help students prepare for industry requirements\n\nFunctionalities / Features:\n1. Student skill profile creation\n2. AI-based career recommendations\n3. Skill gap analysis\n4. Industry demand analysis\n5. Personalized learning roadmaps\n6. Resume skill evaluation\n7. Career progress tracking\n\nTech Stack / Methodology: React, Django, PostgreSQL, NLP, recommendation systems, clustering; content-based filtering, skill classification",
+      "form": {
+        "title": "SkillBridge AI",
+        "features": "Student skill profile creation; AI-based career recommendations; Skill gap analysis; Industry demand analysis; Personalized learning roadmaps; Resume skill evaluation; Career progress tracking",
+        "users": "University students, graduates, job seekers",
+        "platform": "React, Django, PostgreSQL, NLP, recommendation systems, clustering; content-based filtering, skill classification",
+        "constraints": "Software industry roles only"
+      },
+      "expected": {
+        "related": [
+          "2022F-27"
+        ],
+        "bands": [
+          "warning",
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "G10",
+      "kind": "similar",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "HazardWatch AI - Intelligent Multi-Hazard Detection and Early Warning System\n\nProject Description:\nHazardWatch AI is an intelligent environmental monitoring platform designed to detect multiple types of potential hazards, including fire, smoke, and flood-related conditions. The system analyzes camera feeds and environmental information using AI models to identify dangerous situations and estimate their severity. It provides location-based alerts and incident information to help relevant authorities respond to potential emergencies more efficiently.\n\nObjectives:\n- Detect environmental hazards at an early stage\n- Identify and classify different hazard types\n- Estimate potential hazard severity\n- Provide timely alerts to relevant authorities\n\nFunctionalities / Features:\n1. Fire and smoke detection\n2. Flood condition identification\n3. AI-based hazard classification\n4. Risk severity estimation\n5. Location-based alerts\n6. Incident history and reporting\n7. Emergency response dashboard\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL / PostGIS, YOLO, CNN, classification models; computer vision, multi-class classification, risk prediction",
+      "form": {
+        "title": "HazardWatch AI",
+        "features": "Fire and smoke detection; Flood condition identification; AI-based hazard classification; Risk severity estimation; Location-based alerts; Incident history and reporting; Emergency response dashboard",
+        "users": "Emergency services, municipalities, disaster management authorities",
+        "platform": "React, Python FastAPI, PostgreSQL / PostGIS, YOLO, CNN, classification models; computer vision, multi-class classification, risk prediction",
+        "constraints": "Demo on recorded videos, not live city cameras"
+      },
+      "expected": {
+        "related": [
+          "2022F-49"
+        ],
+        "bands": [
+          "warning",
+          "high_risk"
+        ]
+      }
+    },
+    {
+      "id": "G11",
+      "kind": "different",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "AquaGuard AI - Intelligent Water Leakage Detection and Consumption Anomaly System\n\nProject Description:\nAquaGuard AI is an intelligent water monitoring platform that analyzes water consumption patterns, pipeline pressure, and flow-rate information to identify potential water leakage. The system uses machine learning to detect unusual water consumption behavior and estimate the likelihood of pipeline leakage. It helps water management organizations identify potential water losses earlier and improve maintenance planning through predictive analytics.\n\nObjectives:\n- Reduce unnecessary water wastage\n- Identify potential pipeline leakage\n- Detect abnormal water consumption patterns\n- Improve water distribution monitoring\n\nFunctionalities / Features:\n1. Water consumption monitoring\n2. AI-based leakage detection\n3. Abnormal flow detection\n4. Leakage probability scoring\n5. Historical usage analytics\n6. Maintenance alerts\n7. Location-based leakage reporting\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL, Isolation Forest, XGBoost; anomaly detection, time-series analysis; optional flow and pressure sensors",
+      "form": {
+        "title": "AquaGuard AI",
+        "features": "Water consumption monitoring; AI-based leakage detection; Abnormal flow detection; Leakage probability scoring; Historical usage analytics; Maintenance alerts; Location-based leakage reporting",
+        "users": "Water utilities, building managers, industrial facilities",
+        "platform": "React, Python FastAPI, PostgreSQL, Isolation Forest, XGBoost; anomaly detection, time-series analysis; optional flow and pressure sensors",
+        "constraints": "Sensor hardware is optional; simulated data for the demo"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "G12",
+      "kind": "different",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "CropSense AI - Intelligent Crop Yield and Harvest Planning System\n\nProject Description:\nCropSense AI is an intelligent agricultural platform that analyzes historical crop production, soil characteristics, weather conditions, and crop information to estimate expected agricultural yield. The system uses machine learning models to predict crop productivity and provide recommendations for planting and harvesting decisions. It helps farmers make informed agricultural decisions by identifying environmental factors that may positively or negatively affect crop production.\n\nObjectives:\n- Predict expected crop yields\n- Improve agricultural planning\n- Analyze the impact of environmental conditions on crop production\n- Support data-driven farming decisions\n\nFunctionalities / Features:\n1. Crop and field profile management\n2. AI-based crop yield prediction\n3. Weather-based planting recommendations\n4. Soil condition analysis\n5. Harvest time estimation\n6. Historical crop performance comparison\n7. Farm analytics dashboard\n\nTech Stack / Methodology: React, Django REST Framework, PostgreSQL, Random Forest, XGBoost; regression, time-series forecasting, feature engineering",
+      "form": {
+        "title": "CropSense AI",
+        "features": "Crop and field profile management; AI-based crop yield prediction; Weather-based planting recommendations; Soil condition analysis; Harvest time estimation; Historical crop performance comparison; Farm analytics dashboard",
+        "users": "Farmers, agricultural consultants, farm managers",
+        "platform": "React, Django REST Framework, PostgreSQL, Random Forest, XGBoost; regression, time-series forecasting, feature engineering",
+        "constraints": "Public crop and weather data of Sindh and Punjab"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "G13",
+      "kind": "different",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "WasteWise AI - Intelligent Waste Classification and Recycling Optimization Platform\n\nProject Description:\nWasteWise AI is an intelligent waste management platform that uses computer vision to identify and classify different types of waste materials from uploaded images or camera feeds. The system categorizes waste into recyclable, organic, hazardous, and general waste categories. It also analyzes waste composition and contamination patterns to help recycling facilities improve waste segregation and recycling efficiency.\n\nObjectives:\n- Improve waste segregation\n- Increase recycling efficiency\n- Identify incorrect waste disposal\n- Reduce recyclable material contamination\n\nFunctionalities / Features:\n1. Image-based waste classification\n2. Plastic, paper, glass, and metal detection\n3. Organic waste identification\n4. Waste contamination detection\n5. Recycling recommendations\n6. Waste statistics and analytics\n7. Recycling performance reports\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL, CNN, YOLO; image classification, object detection",
+      "form": {
+        "title": "WasteWise AI",
+        "features": "Image-based waste classification; Plastic, paper, glass, and metal detection; Organic waste identification; Waste contamination detection; Recycling recommendations; Waste statistics and analytics; Recycling performance reports",
+        "users": "Waste management companies, recycling centers, municipalities",
+        "platform": "React, Python FastAPI, PostgreSQL, CNN, YOLO; image classification, object detection",
+        "constraints": "Public waste image datasets"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "G14",
+      "kind": "different",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "FreshChain AI - Food Quality and Spoilage Risk Prediction System\n\nProject Description:\nFreshChain AI is an intelligent food quality monitoring platform that evaluates food freshness and predicts potential spoilage risks. The system analyzes product images, storage temperature, humidity, and storage duration to estimate the condition of food products. It helps food suppliers and storage facilities monitor product quality, identify potentially spoiled inventory, and reduce unnecessary food wastage.\n\nObjectives:\n- Reduce food spoilage\n- Automate food quality monitoring\n- Predict food deterioration risks\n- Minimize inventory wastage\n\nFunctionalities / Features:\n1. Food image quality analysis\n2. Freshness classification\n3. Spoilage risk prediction\n4. Storage condition monitoring\n5. Product shelf-life estimation\n6. High-risk inventory alerts\n7. Food quality analytics dashboard\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL, CNN, XGBoost; computer vision, classification, regression",
+      "form": {
+        "title": "FreshChain AI",
+        "features": "Food image quality analysis; Freshness classification; Spoilage risk prediction; Storage condition monitoring; Product shelf-life estimation; High-risk inventory alerts; Food quality analytics dashboard",
+        "users": "Food suppliers, warehouses, grocery stores, restaurants",
+        "platform": "React, Python FastAPI, PostgreSQL, CNN, XGBoost; computer vision, classification, regression",
+        "constraints": "Fruits and vegetables only for the demo"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "G15",
+      "kind": "different",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "BuildSafe AI - Intelligent Construction Site Safety Monitoring System\n\nProject Description:\nBuildSafe AI is an intelligent construction site monitoring platform that analyzes CCTV footage and video streams to identify potential workplace safety violations. The system uses computer vision to detect workers, safety helmets, reflective vests, and restricted areas. It automatically identifies unsafe activities and generates alerts for site supervisors, helping construction companies improve workplace safety and reduce the need for continuous manual monitoring.\n\nObjectives:\n- Improve construction site safety\n- Automatically identify safety violations\n- Reduce manual monitoring efforts\n- Support workplace safety compliance\n\nFunctionalities / Features:\n1. Helmet and safety vest detection\n2. Restricted-zone intrusion detection\n3. Worker presence monitoring\n4. Unsafe activity identification\n5. Real-time safety alerts\n6. Incident history\n7. Safety compliance reports\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL, YOLO, computer vision; object detection, object tracking, rule-based risk assessment",
+      "form": {
+        "title": "BuildSafe AI",
+        "features": "Helmet and safety vest detection; Restricted-zone intrusion detection; Worker presence monitoring; Unsafe activity identification; Real-time safety alerts; Incident history; Safety compliance reports",
+        "users": "Construction companies, site supervisors, safety officers",
+        "platform": "React, Python FastAPI, PostgreSQL, YOLO, computer vision; object detection, object tracking, rule-based risk assessment",
+        "constraints": "Demo on recorded site videos"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "G16",
+      "kind": "different",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "TrafficMind AI - Predictive Urban Traffic Flow and Congestion Management System\n\nProject Description:\nTrafficMind AI is an intelligent traffic management platform that analyzes historical traffic patterns, weather conditions, road information, and time-based traffic data to predict congestion levels across different road segments. The system estimates future traffic density and recommends alternative routes based on predicted congestion. It helps traffic authorities understand traffic patterns and supports better urban transportation planning.\n\nObjectives:\n- Predict traffic congestion\n- Improve route planning\n- Analyze urban traffic patterns\n- Support intelligent traffic management\n\nFunctionalities / Features:\n1. Traffic data collection and visualization\n2. AI-based congestion forecasting\n3. Road-wise traffic density estimation\n4. Alternative route recommendations\n5. Peak-hour traffic analysis\n6. Weather impact analysis\n7. Traffic management dashboard\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL / PostGIS, XGBoost, LSTM; spatiotemporal forecasting, regression, graph-based route optimization",
+      "form": {
+        "title": "TrafficMind AI",
+        "features": "Traffic data collection and visualization; AI-based congestion forecasting; Road-wise traffic density estimation; Alternative route recommendations; Peak-hour traffic analysis; Weather impact analysis; Traffic management dashboard",
+        "users": "Traffic authorities, urban planners, commuters",
+        "platform": "React, Python FastAPI, PostgreSQL / PostGIS, XGBoost, LSTM; spatiotemporal forecasting, regression, graph-based route optimization",
+        "constraints": "Karachi main roads only; public traffic data"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "G17",
+      "kind": "different",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "TenderLens AI - Intelligent Public Procurement Anomaly and Bid Analysis System\n\nProject Description:\nTenderLens AI is an intelligent procurement analysis platform that examines tender documents, vendor bids, and historical contract information to identify unusual bidding patterns and potential procurement irregularities. The system uses Natural Language Processing and anomaly detection techniques to compare vendor submissions, identify suspicious price variations, and highlight repeated bidding patterns. It generates risk-based reports to assist procurement departments and auditors in reviewing potentially problematic transactions.\n\nObjectives:\n- Automate procurement document analysis\n- Identify unusual bidding patterns\n- Improve procurement transparency\n- Support auditors in identifying potential irregularities\n\nFunctionalities / Features:\n1. Tender document extraction\n2. Vendor bid comparison\n3. AI-based price anomaly detection\n4. Repeated vendor pattern identification\n5. Bid similarity analysis\n6. Risk-based flagging\n7. Audit reports with supporting evidence\n\nTech Stack / Methodology: React, Django REST Framework, PostgreSQL, NLP, Isolation Forest, clustering; anomaly detection, document intelligence, pattern mining",
+      "form": {
+        "title": "TenderLens AI",
+        "features": "Tender document extraction; Vendor bid comparison; AI-based price anomaly detection; Repeated vendor pattern identification; Bid similarity analysis; Risk-based flagging; Audit reports with supporting evidence",
+        "users": "Procurement departments, auditors, government organizations",
+        "platform": "React, Django REST Framework, PostgreSQL, NLP, Isolation Forest, clustering; anomaly detection, document intelligence, pattern mining",
+        "constraints": "Public tender notices from government websites"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "G18",
+      "kind": "different",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "AirPulse AI - Intelligent Air Pollution Forecasting and Source Analysis Platform\n\nProject Description:\nAirPulse AI is an intelligent environmental monitoring platform that analyzes historical air quality measurements, weather conditions, and geographical information to predict future pollution levels. The system forecasts important air pollutants, including PM2.5 and PM10, and provides location-based air quality comparisons. It helps environmental researchers and city residents understand pollution trends and identify areas that may experience unhealthy air quality conditions.\n\nObjectives:\n- Forecast future air pollution levels\n- Identify pollution trends\n- Analyze the relationship between weather and air quality\n- Support environmental monitoring and planning\n\nFunctionalities / Features:\n1. Air quality data visualization\n2. PM2.5 and PM10 forecasting\n3. AQI prediction\n4. Location-wise pollution comparison\n5. Weather impact analysis\n6. Pollution trend detection\n7. High-pollution alerts\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL / TimescaleDB, XGBoost, Random Forest, LSTM; time-series forecasting, regression, correlation analysis",
+      "form": {
+        "title": "AirPulse AI",
+        "features": "Air quality data visualization; PM2.5 and PM10 forecasting; AQI prediction; Location-wise pollution comparison; Weather impact analysis; Pollution trend detection; High-pollution alerts",
+        "users": "Environmental agencies, researchers, city residents",
+        "platform": "React, Python FastAPI, PostgreSQL / TimescaleDB, XGBoost, Random Forest, LSTM; time-series forecasting, regression, correlation analysis",
+        "constraints": "Public air quality data for Karachi and Lahore"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "G19",
+      "kind": "different",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "AudioBrief AI - Intelligent Meeting Analysis and Action Item Management System\n\nProject Description:\nAudioBrief AI is an intelligent meeting analysis platform that processes recorded meetings and converts conversations into structured, searchable information. The system uses speech recognition and Natural Language Processing to generate meeting transcripts, summaries, decisions, assigned tasks, and deadlines. Unlike basic transcription applications, AudioBrief AI focuses on transforming meeting discussions into actionable tasks that can be assigned, tracked, and reviewed by team members.\n\nObjectives:\n- Automate meeting documentation\n- Extract important decisions from conversations\n- Identify tasks and responsibilities\n- Improve meeting follow-up and productivity\n\nFunctionalities / Features:\n1. Audio and video meeting uploads\n2. Speech-to-text transcription\n3. Speaker identification\n4. AI-generated meeting summaries\n5. Action item extraction\n6. Task assignment and deadline identification\n7. Searchable meeting knowledge base\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL, Whisper, LLM, NLP; speech recognition, named entity recognition, information extraction, text summarization",
+      "form": {
+        "title": "AudioBrief AI",
+        "features": "Audio and video meeting uploads; Speech-to-text transcription; Speaker identification; AI-generated meeting summaries; Action item extraction; Task assignment and deadline identification; Searchable meeting knowledge base",
+        "users": "Universities, organizations, project teams, managers",
+        "platform": "React, Python FastAPI, PostgreSQL, Whisper, LLM, NLP; speech recognition, named entity recognition, information extraction, text summarization",
+        "constraints": "English and Urdu meetings up to one hour"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    },
+    {
+      "id": "G20",
+      "kind": "different",
+      "language": "English",
+      "source": "external (user's PDF, generated by another AI)",
+      "text": "WildlifeWatch AI - Intelligent Wildlife Species and Biodiversity Monitoring System\n\nProject Description:\nWildlifeWatch AI is an intelligent wildlife monitoring platform that analyzes camera-trap images and videos to identify different animal species in natural habitats. The system uses computer vision to classify wildlife, track animal activity patterns, and analyze species distribution across different geographical locations. It helps wildlife researchers and conservation organizations monitor biodiversity, identify rare species, and understand changes in animal activity without requiring continuous manual examination of thousands of images.\n\nObjectives:\n- Automate wildlife species identification\n- Improve biodiversity monitoring\n- Analyze animal activity patterns\n- Support wildlife conservation research\n\nFunctionalities / Features:\n1. Wildlife image classification\n2. Animal species detection\n3. Camera-trap image analysis\n4. Species activity statistics\n5. Location-based species distribution\n6. Rare species alerts\n7. Biodiversity analytics dashboard\n\nTech Stack / Methodology: React, Python FastAPI, PostgreSQL, CNN, YOLO, Vision Transformers; image classification, object detection, ecological pattern analysis",
+      "form": {
+        "title": "WildlifeWatch AI",
+        "features": "Wildlife image classification; Animal species detection; Camera-trap image analysis; Species activity statistics; Location-based species distribution; Rare species alerts; Biodiversity analytics dashboard",
+        "users": "Wildlife researchers, conservation organizations, forest departments",
+        "platform": "React, Python FastAPI, PostgreSQL, CNN, YOLO, Vision Transformers; image classification, object detection, ecological pattern analysis",
+        "constraints": "Public camera-trap datasets"
+      },
+      "expected": {
+        "related": [],
+        "bands": [
+          "safe"
+        ]
+      }
+    }
+  ]
+}

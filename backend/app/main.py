@@ -15,6 +15,7 @@ from app.routers import (
     jobs,
     proposals,
     quotas,
+    reports,
     users,
 )
 from app.routers import settings as settings_router
@@ -41,4 +42,5 @@ app.include_router(proposals.router)
 app.include_router(quotas.router)
 app.include_router(settings_router.router)
 
-# Member 1 routers: add include_router lines here
+# Member 1 routers
+app.include_router(reports.router)

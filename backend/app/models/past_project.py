@@ -12,10 +12,12 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     ARRAY,
     BigInteger,
     Boolean,
+    Computed,
     DateTime,
     ForeignKey,
     Integer,
@@ -24,6 +26,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -97,6 +100,22 @@ class PastProject(Base):
         server_default=text("now()"),
         onupdate=datetime.utcnow,
     )
+
+    # ── AI columns (Member 1, migration 0005) ─────────────────────────────────
+    # Filled by the process_abstract job: Claude's extraction and the embeddings.
+    # emb_abstract embeds the search text (title + problem + method + users + core
+    # features), the same text the hybrid search ranks.
+    extracted: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    problem: Mapped[str | None] = mapped_column(Text, nullable=True)
+    method: Mapped[str | None] = mapped_column(Text, nullable=True)
+    search_vector: Mapped[str | None] = mapped_column(
+        TSVECTOR,
+        Computed("to_tsvector('english', coalesce(title, '') || ' ' || coalesce(abstract, ''))"),
+        nullable=True,
+    )
+    emb_abstract: Mapped[list[float] | None] = mapped_column(Vector(1024), nullable=True)
+    emb_problem: Mapped[list[float] | None] = mapped_column(Vector(1024), nullable=True)
+    emb_method: Mapped[list[float] | None] = mapped_column(Vector(1024), nullable=True)
 
     # Relationships
     import_batch: Mapped[ImportBatch | None] = relationship(
