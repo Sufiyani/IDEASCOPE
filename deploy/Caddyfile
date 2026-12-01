@@ -1,0 +1,44 @@
+# IdeaScope web server (Caddy).  Owner: Member 1 (deployment)
+#
+# SITE_ADDRESS (from .env):
+#   :80                      on a laptop, plain http://localhost (no certificate)
+#   1-2-3-4.sslip.io         on the server: Caddy gets and renews a Let's Encrypt
+#                            certificate by itself, and redirects http to https
+#   ideascope.example.com    later, with the real domain (same, automatic)
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# uploads: Excel files and idea documents (MAX_UPLOAD_MB is 10 in .env)
+	request_body {
+		max_size 12MB
+	}
+
+	# the API, without the /api prefix (FastAPI runs with --root-path /api)
+	handle_path /api/* {
+		reverse_proxy api:8000 {
+			transport http {
+				read_timeout 180s
+			}
+		}
+	}
+
+	# the React app; unknown paths go to index.html so the app's own routes work
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
