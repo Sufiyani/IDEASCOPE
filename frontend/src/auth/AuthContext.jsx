@@ -8,6 +8,10 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false); // false until the saved session was checked
+  // the temporary password just typed at login, kept in memory only (never stored), so the
+  // forced change-password page does not ask for it again (and the browser cannot fill in
+  // a different saved password there)
+  const [tempPassword, setTempPassword] = useState('');
 
   useEffect(() => {
     if (!tokens.access()) {
@@ -33,12 +37,14 @@ export function AuthProvider({ children }) {
 
   const signIn = useCallback(async (username, password) => {
     const result = await login(username, password);
+    setTempPassword(result.user.must_change_password ? password : '');
     setUser(result.user);
     return result.user;
   }, []);
 
   const updatePassword = useCallback(async (current, next) => {
     const result = await changePassword(current, next);
+    setTempPassword('');
     setUser(result.user);
     return result.user;
   }, []);
@@ -47,6 +53,7 @@ export function AuthProvider({ children }) {
     try {
       await logout();
     } finally {
+      setTempPassword('');
       setUser(null);
     }
   }, []);
@@ -59,8 +66,9 @@ export function AuthProvider({ children }) {
       signIn,
       signOut,
       updatePassword,
+      tempPassword,
     }),
-    [user, ready, signIn, signOut, updatePassword],
+    [user, ready, signIn, signOut, updatePassword, tempPassword],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -316,6 +316,7 @@ export default function UserManagement() {
   const [dialog, setDialog] = useState(null); // 'student' | 'admin' | 'bulk'
   const [passwords, setPasswords] = useState(null);
   const [menu, setMenu] = useState(null); // { anchor, user }
+  const [confirmReset, setConfirmReset] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -519,7 +520,14 @@ export default function UserManagement() {
       </Card>
 
       <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={() => setMenu(null)}>
-        <MenuItem onClick={() => doReset(menu.user)}>Reset password</MenuItem>
+        <MenuItem
+          onClick={() => {
+            setConfirmReset(menu.user);
+            setMenu(null);
+          }}
+        >
+          Reset password
+        </MenuItem>
         {me?.is_main_admin && (
           <MenuItem onClick={() => doActive(menu.user)}>
             {menu?.user.is_active ? 'Deactivate account' : 'Activate account'}
@@ -532,6 +540,28 @@ export default function UserManagement() {
       )}
       {dialog === 'bulk' && <BulkDialog onClose={() => setDialog(null)} onDone={created} />}
       <PasswordsDialog rows={passwords} onClose={() => setPasswords(null)} />
+      <Dialog open={Boolean(confirmReset)} onClose={() => setConfirmReset(null)}>
+        <DialogTitle>Reset the password of {confirmReset?.full_name}?</DialogTitle>
+        <DialogContent>
+          <Typography>
+            A new temporary password is made and the old one stops working at once. Use this only
+            when the person forgot their password or never received the first one.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmReset(null)}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              const u = confirmReset;
+              setConfirmReset(null);
+              doReset(u);
+            }}
+          >
+            Reset password
+          </Button>
+        </DialogActions>
+      </Dialog>
       {loading && !result.items.length && (
         <Box sx={{ display: 'grid', placeItems: 'center' }}>
           <CircularProgress size={24} />
