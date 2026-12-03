@@ -11,3 +11,6 @@ export const addMember = (groupId, rollNo) =>
   data(client.post(`/groups/${groupId}/members`, { roll_no: rollNo }));
 export const removeMember = (groupId, userId) =>
   client.delete(`/groups/${groupId}/members/${userId}`);
+
+/** Admin: all groups, { items, total }. */
+export const listGroups = (params) => data(client.get('/groups', { params }));

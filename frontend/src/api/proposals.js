@@ -19,3 +19,6 @@ export function uploadIdeaFile(id, file) {
   form.append('file', file);
   return data(client.post(`/proposals/${id}/documents`, form));
 }
+
+/** Admin: every proposal, filtered (year, status_filter, group_id). */
+export const listAllProposals = (params) => data(client.get('/proposals', { params }));
