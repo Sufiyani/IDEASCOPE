@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     upload_dir: str = "/data/uploads"
     max_upload_mb: int = 10
+    # interactive API docs (/docs, /redoc, /openapi.json); off on the public server
+    enable_api_docs: bool = True
 
     @property
     def cors_origins_list(self) -> list[str]:

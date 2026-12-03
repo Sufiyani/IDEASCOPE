@@ -60,7 +60,14 @@ services:
     volumes:
       - uploads_data:/data/uploads
       - hf_cache:/root/.cache/huggingface
+    environment:
+      # 3 jobs at the same time in ONE process: the BGE-M3 model is loaded once and
+      # shared; most of a job is waiting for Claude (see app/worker/runner.py)
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-3}
     command: python -m app.worker.runner
+    # give running jobs time to finish on 'docker compose down' / updates; a job cut off
+    # anyway goes back to the queue when the worker starts again
+    stop_grace_period: 3m
     # BGE-M3 (about 2.3 GB in memory) + LibreOffice and PlantUML while a proposal is made
     mem_limit: 4g
 

@@ -8,6 +8,7 @@ official SSUET dates are not known; the milestone weeks come from settings.
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -48,8 +49,16 @@ DEFAULT_MILESTONES = [
 PHASE_COLOURS = ["#2E5C8A", "#4F8FBF", "#7FB3D5", "#5B9E6F", "#C9A227", "#B5651D", "#8E5EA2"]
 
 
+_PYPLOT_LOCK = threading.Lock()  # pyplot keeps global state: one chart at a time
+
+
 def draw_gantt(tasks: list[Task], milestones: list[Milestone], out: Path) -> Path:
-    """Save the chart as a PNG and return its path."""
+    """Save the chart as a PNG and return its path (safe to call from several threads)."""
+    with _PYPLOT_LOCK:
+        return _draw_gantt(tasks, milestones, out)
+
+
+def _draw_gantt(tasks: list[Task], milestones: list[Milestone], out: Path) -> Path:
     if not tasks:
         raise ValueError("a Gantt chart needs at least one task")
     phases = list(dict.fromkeys(t.phase or "Tasks" for t in tasks))

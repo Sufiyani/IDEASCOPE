@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import threading
 from functools import lru_cache
 
 import numpy as np
@@ -39,6 +40,9 @@ class BgeM3Embedder(Embedder):
         self.model_name = model_name
         self.batch_size = batch_size
         self._model = None  # loaded on first use, because loading takes several seconds
+        # the worker runs several jobs in threads: one model in memory, one encode at a time
+        # (an encode already uses every CPU core; the long waits are the Claude calls)
+        self._lock = threading.Lock()
 
     def _load(self):
         if self._model is None:
@@ -48,12 +52,13 @@ class BgeM3Embedder(Embedder):
         return self._model
 
     def encode(self, texts: list[str]) -> np.ndarray:
-        vectors = self._load().encode(
-            texts,
-            batch_size=self.batch_size,
-            normalize_embeddings=True,
-            show_progress_bar=False,
-        )
+        with self._lock:
+            vectors = self._load().encode(
+                texts,
+                batch_size=self.batch_size,
+                normalize_embeddings=True,
+                show_progress_bar=False,
+            )
         return np.asarray(vectors, dtype=np.float32)
 
 
@@ -69,9 +74,17 @@ class MockEmbedder(Embedder):
         return np.asarray(rows, dtype=np.float32)
 
 
-@lru_cache(maxsize=1)
+_EMBEDDER_LOCK = threading.Lock()
+
+
 def get_embedder() -> Embedder:
-    """The embedder chosen in the environment; created once per process."""
+    """The embedder chosen in the environment; created once per process (thread-safe)."""
+    with _EMBEDDER_LOCK:
+        return _make_embedder()
+
+
+@lru_cache(maxsize=1)
+def _make_embedder() -> Embedder:
     provider = os.getenv("EMBEDDING_PROVIDER", "real").lower()
     if provider == "mock":
         return MockEmbedder()

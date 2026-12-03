@@ -30,10 +30,24 @@
 		file_server
 	}
 
+	# robots.txt: this is a private login system, search engines should not list it
+	handle /robots.txt {
+		respond "User-agent: *
+Disallow: /
+" 200
+	}
+
 	header {
+		# browsers use only https for this site for one year (ignored on plain http)
+		Strict-Transport-Security "max-age=31536000"
+		# only our own scripts; MUI writes inline styles; Inter font from Google Fonts;
+		# blob: for downloaded proposals; no frames, plugins or foreign form targets
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
 

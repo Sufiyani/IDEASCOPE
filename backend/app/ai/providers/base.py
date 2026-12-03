@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -43,13 +44,16 @@ class LLMUsage:
         return self.input_tokens * input_price + self.output_tokens * output_price
 
 
+_LOG_LOCK = threading.Lock()
+
+
 def record_usage(usage: LLMUsage) -> None:
-    """Append one usage row to a local log until the llm_usage table exists."""
+    """Append one usage row to a local log (the database copy is llm_usage)."""
     path = Path(
         os.getenv("LLM_USAGE_LOG", Path.home() / ".cache" / "ideascope" / "llm_usage.jsonl")
     )
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as log:
+    with _LOG_LOCK, path.open("a", encoding="utf-8") as log:
         log.write(json.dumps({**asdict(usage), "cost": round(usage.cost, 6)}) + "\n")
 
 

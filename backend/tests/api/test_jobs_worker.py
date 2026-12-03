@@ -104,3 +104,80 @@ def test_worker_missing_handler_fails_immediately(db, student_user, monkeypatch)
     db.refresh(job)
     assert job.status == JOB_STATUS_FAILED
     assert job.error == "no_handler_registered"
+
+
+# ── several job slots in one worker process (Member 1) ───────────────────────
+
+
+def test_concurrency_setting(monkeypatch):
+    from app.worker import runner
+
+    for raw, expected in [(None, 1), ("3", 3), ("0", 1), ("99", 8), ("x", 1)]:
+        if raw is None:
+            monkeypatch.delenv("WORKER_CONCURRENCY", raising=False)
+        else:
+            monkeypatch.setenv("WORKER_CONCURRENCY", raw)
+        assert runner._concurrency() == expected
+
+
+def test_slots_run_jobs_at_the_same_time_and_never_twice(db, student_user, monkeypatch):
+    import threading
+    import time
+
+    from app.models.job import Job
+    from app.worker import runner
+    from tests.api import conftest
+
+    for n in range(6):
+        enqueue_job(db, "process_abstract", target_id=n, created_by=student_user.id)
+    db.commit()
+
+    seen, lock, active, peak = [], threading.Lock(), [0], [0]
+
+    def slow_handler(db, job):
+        with lock:
+            seen.append(job.target_id)
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        time.sleep(0.4)  # like waiting for Claude
+        with lock:
+            active[0] -= 1
+
+    monkeypatch.setattr(runner, "get_handler", lambda job_type: slow_handler)
+    monkeypatch.setattr(runner, "SessionLocal", conftest._TestSession)
+    monkeypatch.setattr(runner, "POLL_INTERVAL", 0.1)
+    monkeypatch.setenv("WORKER_CONCURRENCY", "3")
+    monkeypatch.setattr(runner, "_running", True)
+
+    worker = threading.Thread(target=runner.run_worker)
+    started = time.monotonic()
+    worker.start()
+    deadline = started + 20
+    while time.monotonic() < deadline:
+        db.expire_all()
+        if db.query(Job).filter(Job.status == JOB_STATUS_DONE).count() == 6:
+            break
+        time.sleep(0.1)
+    elapsed = time.monotonic() - started
+    runner._running = False
+    worker.join(timeout=10)
+
+    assert sorted(seen) == list(range(6))  # every job once, none twice
+    assert peak[0] >= 2  # slots overlapped
+    assert elapsed < 6 * 0.4  # faster than one job after another
+
+
+def test_interrupted_jobs_go_back_to_the_queue(db, student_user):
+    from app.models.job import Job
+    from app.worker.runner import requeue_interrupted
+
+    a = enqueue_job(db, "process_abstract", target_id=1, created_by=student_user.id)
+    b = enqueue_job(db, "process_abstract", target_id=2, created_by=student_user.id)
+    db.flush()
+    a.status, a.attempts = "running", 1
+    b.status, b.attempts = "running", MAX_JOB_ATTEMPTS
+    db.commit()
+    assert requeue_interrupted(db) == 2
+    db.expire_all()
+    assert db.get(Job, a.id).status == "queued"
+    assert db.get(Job, b.id).status == JOB_STATUS_FAILED

@@ -59,7 +59,9 @@ nano .env
 | `CLAUDE_MODEL` | `claude-opus-5-5` |
 | `EMBEDDING_PROVIDER` | `real` |
 | `SITE_ADDRESS` | the server's name. Without a domain use sslip.io: `203-0-113-10.sslip.io` (the IP with dashes). With a domain: `ideascope.example.com` |
-| `CORS_ORIGINS` | `https://203-0-113-10.sslip.io` (the same address with https) |
+| `CORS_ORIGINS` | `https://203-0-113-10.sslip.io` (the same address with https; nothing else) |
+| `ENABLE_API_DOCS` | `false` (the public server does not show the API documentation) |
+| `WORKER_CONCURRENCY` | `3` (AI jobs at the same time; one model in memory). Check `docker stats` after a busy day before raising it |
 | `WEB_HTTP_PORT`, `WEB_HTTPS_PORT` | `80`, `443` |
 
 The `.env` file stays on the server only. It is never committed and never sent in chat.
@@ -74,7 +76,7 @@ docker compose -f docker-compose.prod.yml exec -e PYTHONPATH=/code api python sc
 
 - The first build takes several minutes (the API image is about 3.7 GB).
 - The first AI job downloads the BGE-M3 model (about 2.3 GB) into the `hf_cache` volume; later starts reuse it.
-- Open `https://203-0-113-10.sslip.io`. The API documentation is at `/api/docs`.
+- Open `https://203-0-113-10.sslip.io`. With `ENABLE_API_DOCS=false` there is no `/api/docs` (use the laptop for the docs).
 - The first HTTPS request can take a few seconds while Caddy gets the certificate.
 
 ## 6. First data
