@@ -54,7 +54,7 @@ export default function StudentHome() {
   const { group, proposal, state } = useMyProposal();
 
   let step = 0;
-  let next = ['Create a group or join your group leader’s group.', '/group'];
+  let next = ['Create a group, or give your roll number to your group leader.', '/group'];
   if (state === 'no_proposal') {
     step = 1;
     next = ['Describe your idea and press Analyze.', '/idea'];

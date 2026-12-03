@@ -9,7 +9,7 @@ const HINTS = {
   '/admin/import': 'Upload the abstracts Excel of a batch.',
   '/admin/review': 'Submitted proposals, recommendation and defense questions.',
   '/admin/quotas': 'Limits per category and SDG, and how many are accepted.',
-  '/admin/settings': 'Similarity weights, risk bands, generic features, milestones.',
+  '/admin/settings': 'Academic year, group size, duplicate threshold, milestones.',
   '/admin/users': 'Create student and admin accounts, reset passwords.',
 };
 
