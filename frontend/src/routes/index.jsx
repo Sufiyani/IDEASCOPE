@@ -16,6 +16,8 @@ import ReadinessReport from '../pages/student/ReadinessReport';
 import Suggestions from '../pages/student/Suggestions';
 import GenerateProposal from '../pages/student/GenerateProposal';
 import ReviewAIPanel from '../pages/admin/ReviewAIPanel';
+import NotFound from '../pages/common/NotFound';
+import Privacy from '../pages/common/Privacy';
 
 function Home() {
   const { isAdmin } = useAuth();
@@ -99,6 +101,7 @@ const soon = (title, what) => <ComingSoon title={title} what={what} />;
 
 const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
+  { path: '/privacy', element: <Privacy /> },
   {
     element: <ProtectedRoute />,
     children: [
@@ -143,7 +146,7 @@ const router = createBrowserRouter([
               { path: 'users', element: soon('Users', 'Accounts of students and admins.') },
             ],
           },
-          { path: '*', element: soon('Page not found', 'Use the menu on the left.') },
+          { path: '*', element: <NotFound /> },
         ],
       },
     ],

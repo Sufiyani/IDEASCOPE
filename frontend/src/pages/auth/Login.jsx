@@ -1,6 +1,6 @@
 // Login for students (username = roll number) and admins.
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -9,6 +9,7 @@ import {
   CardContent,
   IconButton,
   InputAdornment,
+  Link,
   TextField,
   Typography,
 } from '@mui/material';
@@ -56,6 +57,11 @@ export function AuthCard({ title, subtitle, children }) {
             )}
           </Box>
           {children}
+          <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+            <Link component={RouterLink} to="/privacy" color="inherit">
+              Privacy note
+            </Link>
+          </Typography>
         </CardContent>
       </Card>
     </Box>
