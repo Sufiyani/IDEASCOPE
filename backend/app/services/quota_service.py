@@ -98,3 +98,106 @@ class QuotaService:
             )
             .first()
         )
+
+
+# ── quota status (used vs limit) ─────────────────────────────────────────────
+
+ACCEPTED_STATUSES = ("accepted", "accepted_with_modifications")
+NEAR_FULL = 0.8  # same rule as the AI quota warning (warn at 80%)
+
+
+def _level(used: int, limit: int | None) -> str:
+    if limit is None:
+        return "no_limit"
+    if used >= limit:
+        return "full"
+    if limit and used / limit >= NEAR_FULL:
+        return "near_full"
+    return "ok"
+
+
+def _row(used: int, limit: int | None) -> dict:
+    return {
+        "limit": limit,
+        "used": used,
+        "remaining": None if limit is None else max(limit - used, 0),
+        "level": _level(used, limit),
+    }
+
+
+def quota_status(db: Session, year: int) -> dict:
+    """Used vs limit for every category (primary category only) and every SDG.
+
+    'used' counts accepted proposals of that year through their Final Scope; every SDG
+    of the scope counts. Also a header line for the admin dashboard: groups, accepted,
+    in progress, disapproved and groups without a proposal this year.
+    """
+    from sqlalchemy import func, select
+
+    from app.models.category import Category
+    from app.models.final_scope import FinalScope
+    from app.models.final_scope_sdg import final_scope_sdgs
+    from app.models.group import Group
+    from app.models.proposal import Proposal
+    from app.models.sdg import SDG
+
+    quotas = db.scalars(select(Quota).where(Quota.year == year)).all()
+    category_limits = {q.category_id: q.max_count for q in quotas if q.kind == "category"}
+    sdg_limits = {q.sdg_number: q.max_count for q in quotas if q.kind == "sdg"}
+
+    accepted = (Proposal.year == year) & Proposal.status.in_(ACCEPTED_STATUSES)
+    category_used = dict(
+        db.execute(
+            select(FinalScope.primary_category_id, func.count())
+            .join(Proposal, Proposal.id == FinalScope.proposal_id)
+            .where(accepted)
+            .group_by(FinalScope.primary_category_id)
+        ).all()
+    )
+    sdg_used = dict(
+        db.execute(
+            select(final_scope_sdgs.c.sdg_number, func.count())
+            .join(FinalScope, FinalScope.id == final_scope_sdgs.c.final_scope_id)
+            .join(Proposal, Proposal.id == FinalScope.proposal_id)
+            .where(accepted)
+            .group_by(final_scope_sdgs.c.sdg_number)
+        ).all()
+    )
+
+    # latest proposal of each group this year
+    latest_ids = (
+        select(func.max(Proposal.id)).where(Proposal.year == year).group_by(Proposal.group_id)
+    )
+    statuses = list(db.scalars(select(Proposal.status).where(Proposal.id.in_(latest_ids))))
+    total_groups = db.scalar(select(func.count()).select_from(Group)) or 0
+    n_accepted = sum(s in ACCEPTED_STATUSES for s in statuses)
+    n_disapproved = sum(s == "disapproved" for s in statuses)
+
+    categories = db.scalars(select(Category).order_by(Category.id)).all()
+    sdgs = db.scalars(select(SDG).order_by(SDG.number)).all()
+    return {
+        "year": year,
+        "summary": {
+            "groups": total_groups,
+            "accepted": n_accepted,
+            "in_progress": len(statuses) - n_accepted - n_disapproved,
+            "disapproved": n_disapproved,
+            "no_proposal": max(total_groups - len(statuses), 0),
+        },
+        "categories": [
+            {
+                "category_id": c.id,
+                "name": c.name,
+                **_row(category_used.get(c.id, 0), category_limits.get(c.id)),
+            }
+            for c in categories
+        ],
+        "sdgs": [
+            {
+                "sdg_number": s.number,
+                "name": s.name,
+                **_row(sdg_used.get(s.number, 0), sdg_limits.get(s.number)),
+            }
+            for s in sdgs
+        ],
+    }

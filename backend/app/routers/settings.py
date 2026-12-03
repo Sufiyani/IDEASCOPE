@@ -10,7 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.core.deps import get_current_user, get_db
+from app.core.deps import get_current_user, get_db, require_admin
 from app.models.user import User
 from app.schemas.settings import SettingResponse, SettingUpdate
 from app.services.settings_service import SettingsService
@@ -35,7 +35,7 @@ async def update_setting(
     key: str,
     update_data: SettingUpdate,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
     """Update a setting by key (creates if doesn't exist)."""
     service = SettingsService(db)

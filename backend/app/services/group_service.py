@@ -106,22 +106,32 @@ def get_my_group(db: Session, actor: User) -> dict:
     return _build_group_out(db, group)
 
 
-def add_member(db: Session, group_id: int, target_user_id: int | None, actor: User) -> dict:
+def add_member(
+    db: Session,
+    group_id: int,
+    target_user_id: int | None,
+    actor: User,
+    roll_no: str | None = None,
+) -> dict:
     group = db.get(Group, group_id)
     if group is None:
         raise HTTPException(status_code=404, detail="group_not_found")
 
-    # Determine who is being added
-    if target_user_id is None:
-        target_user_id = actor.id
-
-    # Permission check: actor must be the student themselves, the leader, or an admin
-    is_self = target_user_id == actor.id
+    # Only the leader or an admin adds members. Students cannot add themselves to a
+    # group: that would let anyone who guesses a group id read its proposal.
     is_leader = group.leader_id == actor.id
     is_admin = actor.role != ROLE_STUDENT
+    if not (is_leader or is_admin):
+        raise HTTPException(status_code=403, detail="only_leader_adds_members")
 
-    if not (is_self or is_leader or is_admin):
-        raise HTTPException(status_code=403, detail="forbidden")
+    if roll_no:
+        target_user_id = db.scalar(
+            select(User.id).where(func.upper(User.roll_no) == roll_no.strip().upper())
+        )
+        if target_user_id is None:
+            raise HTTPException(status_code=404, detail="student_not_found")
+    if target_user_id is None:
+        raise HTTPException(status_code=422, detail="roll_no_required")
 
     target = db.get(User, target_user_id)
     if target is None or not target.is_active or target.role != ROLE_STUDENT:

@@ -34,6 +34,19 @@ async def list_quotas(
     return service.list_quotas(skip, limit, year, kind, category_id, sdg_number)
 
 
+@router.get("/status")
+def get_quota_status(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    year: int | None = None,
+):
+    """Used vs limit per category (primary only) and per SDG, plus a groups summary."""
+    from app.services.proposal_service import academic_year
+    from app.services.quota_service import quota_status
+
+    return quota_status(db, year or academic_year(db))
+
+
 @router.post("", response_model=QuotaResponse, status_code=status.HTTP_201_CREATED)
 async def create_quota(
     quota: QuotaCreate,

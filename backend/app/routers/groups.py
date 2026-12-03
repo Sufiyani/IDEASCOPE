@@ -38,7 +38,7 @@ def add_member(
     db: Session = Depends(get_db),
     actor=Depends(get_current_user),
 ):
-    return group_service.add_member(db, group_id, body.user_id, actor)
+    return group_service.add_member(db, group_id, body.user_id, actor, roll_no=body.roll_no)
 
 
 @router.delete("/{group_id}/members/{user_id}", status_code=204)
