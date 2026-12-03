@@ -4,6 +4,14 @@ Import all models here so Alembic autogenerate can discover them.
 """
 
 # ── Member 2 models ──────────────────────────────────────────────────────────
+# ── Member 1 models (AI) ─────────────────────────────────────────────────────
+from app.models.ai import (  # noqa: F401
+    Analysis,
+    LLMUsageRow,
+    PastProjectFeature,
+    SimilarMatch,
+    Suggestion,
+)
 from app.models.audit_log import AuditLog  # noqa: F401
 from app.models.category import Category  # noqa: F401
 
@@ -22,10 +30,3 @@ from app.models.refresh_token import RefreshToken  # noqa: F401
 from app.models.sdg import SDG  # noqa: F401
 from app.models.setting import Setting  # noqa: F401
 from app.models.user import User  # noqa: F401
-
-# ── Member 1 models (add imports here when ready) ────────────────────────────
-# from app.models.past_project_feature import PastProjectFeature
-# from app.models.analysis import Analysis
-# from app.models.similar_match import SimilarMatch
-# from app.models.suggestion import Suggestion
-# from app.models.llm_usage import LLMUsage
