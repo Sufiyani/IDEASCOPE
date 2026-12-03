@@ -85,6 +85,10 @@ class PastProject(Base):
         Text, nullable=False, default="pending"
     )  # 'pending','processing','completed','review_required','failed'
     needs_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # hidden: kept in the database but left out of the AI comparison (whole-batch switch)
+    hidden: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     review_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     duplicate_of_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("past_projects.id", ondelete="SET NULL"), nullable=True

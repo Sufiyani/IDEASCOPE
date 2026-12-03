@@ -82,15 +82,13 @@ def _visible(suggestions: list[Suggestion], actor) -> list[Suggestion]:
 def get_report(db: Session, proposal_id: int, actor) -> dict:
     proposal = _proposal_for(db, proposal_id, actor)
     analysis = _latest_analysis(db, proposal)
-    titles = dict(
-        db.execute(
-            select(PastProject.id, PastProject.title).where(
-                PastProject.id.in_(
-                    [m.past_project_id for m in analysis.matches if m.past_project_id]
-                )
-            )
-        ).all()
-    )
+    rows = db.execute(
+        select(PastProject.id, PastProject.title, PastProject.batch).where(
+            PastProject.id.in_([m.past_project_id for m in analysis.matches if m.past_project_id])
+        )
+    ).all()
+    titles = {pid: title for pid, title, _ in rows}
+    batches = {pid: batch for pid, _, batch in rows}
     report = analysis.report
     return {
         "proposal_id": proposal.id,
@@ -107,6 +105,7 @@ def get_report(db: Session, proposal_id: int, actor) -> dict:
                 "rank": m.rank,
                 "past_project_id": m.past_project_id,
                 "title": titles.get(m.past_project_id),
+                "batch": batches.get(m.past_project_id),  # e.g. 2022F: shows the year built
                 "cosine": float(m.cosine) if m.cosine is not None else None,
                 "score": float(m.score) if m.score is not None else None,
                 "band": m.band,

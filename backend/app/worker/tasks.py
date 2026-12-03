@@ -57,10 +57,19 @@ def handle_import_file(db: Session, job: Job) -> None:
         else:
             batch.status = "completed"
         db.commit()
+        job.result = {
+            "total_rows": result.total_rows,
+            "created": result.created,
+            "duplicates_in_batch": result.duplicates,
+            "like_earlier_batch": result.earlier_matches,
+            "failed": result.failed,
+        }
+        db.commit()
         logger.info(
-            "Import batch %d: %d created, %d duplicates, %d failed",
+            "Import batch %d: %d created (%d like an earlier batch), %d duplicates, %d failed",
             batch_id,
             result.created,
+            result.earlier_matches,
             result.duplicates,
             result.failed,
         )

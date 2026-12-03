@@ -6,7 +6,6 @@ import ProtectedRoute from '../auth/ProtectedRoute';
 import RoleGuard from '../auth/RoleGuard';
 import { useAuth } from '../auth/AuthContext';
 import useMyProposal from '../hooks/useMyProposal';
-import ComingSoon from '../components/ComingSoon';
 import DashboardFrame from '../pages/layout/DashboardFrame';
 import Login from '../pages/auth/Login';
 import ChangePassword from '../pages/auth/ChangePassword';
@@ -17,6 +16,12 @@ import Suggestions from '../pages/student/Suggestions';
 import GenerateProposal from '../pages/student/GenerateProposal';
 import ReviewAIPanel from '../pages/admin/ReviewAIPanel';
 import UserManagement from '../pages/admin/UserManagement';
+import PastProjects from '../pages/admin/PastProjects';
+import PastProjectDetail from '../pages/admin/PastProjectDetail';
+import ExcelUpload from '../pages/admin/ExcelUpload';
+import ReviewList from '../pages/admin/ReviewList';
+import Quotas from '../pages/admin/Quotas';
+import Settings from '../pages/admin/Settings';
 import CreateJoinGroup from '../pages/student/CreateJoinGroup';
 import IdeaUpload from '../pages/student/IdeaUpload';
 import FinalScope from '../pages/student/FinalScope';
@@ -101,8 +106,6 @@ function ReviewAIPage() {
   );
 }
 
-const soon = (title, what) => <ComingSoon title={title} what={what} />;
-
 const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
   { path: '/privacy', element: <Privacy /> },
@@ -129,21 +132,13 @@ const router = createBrowserRouter([
             path: '/admin',
             element: <RoleGuard role="admin" />,
             children: [
-              {
-                path: 'projects',
-                element: soon('Past projects', 'Browse and correct the knowledge base.'),
-              },
-              { path: 'import', element: soon('Excel upload', 'Upload the abstracts of a batch.') },
-              { path: 'review', element: soon('Review', 'The list of submitted proposals.') },
+              { path: 'projects', element: <PastProjects /> },
+              { path: 'projects/:projectId', element: <PastProjectDetail /> },
+              { path: 'import', element: <ExcelUpload /> },
+              { path: 'review', element: <ReviewList /> },
               { path: 'review/:proposalId', element: <ReviewAIPage /> },
-              { path: 'quotas', element: soon('Quotas', 'Limits per category and SDG.') },
-              {
-                path: 'settings',
-                element: soon(
-                  'Settings',
-                  'Academic year, group size, duplicate threshold, milestones.',
-                ),
-              },
+              { path: 'quotas', element: <Quotas /> },
+              { path: 'settings', element: <Settings /> },
               { path: 'users', element: <UserManagement /> },
             ],
           },

@@ -275,9 +275,25 @@ function BulkDialog({ onClose, onDone }) {
         {rows.length > 0 && (
           <Typography variant="body2">
             {rows.length} student(s)
-            {bad.length > 0 &&
-              ` · ${bad.length} line(s) need fixing: ${bad.map((b) => b.roll_no || '?').join(', ')}`}
+            {bad.length === 0 && ' · ready'}
           </Typography>
+        )}
+        {bad.length > 0 && (
+          <Alert severity="warning">
+            {bad.length} line(s) need fixing. Each line needs the roll number, a comma (or tab),
+            then the full name.
+            <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
+              {bad.slice(0, 8).map((b, i) => (
+                <li key={i}>
+                  {b.roll_no || '(empty)'}:{' '}
+                  {!ROLL_NO.test(b.roll_no)
+                    ? 'roll number should look like 2023F-BSE-062'
+                    : 'name missing'}
+                </li>
+              ))}
+              {bad.length > 8 && <li>… and {bad.length - 8} more</li>}
+            </Box>
+          </Alert>
         )}
         {progress !== null && <LinearProgress variant="determinate" value={progress} />}
         {failures.length > 0 && (
@@ -316,6 +332,7 @@ export default function UserManagement() {
   const [dialog, setDialog] = useState(null); // 'student' | 'admin' | 'bulk'
   const [passwords, setPasswords] = useState(null);
   const [menu, setMenu] = useState(null); // { anchor, user }
+  const [confirmReset, setConfirmReset] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -519,7 +536,14 @@ export default function UserManagement() {
       </Card>
 
       <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={() => setMenu(null)}>
-        <MenuItem onClick={() => doReset(menu.user)}>Reset password</MenuItem>
+        <MenuItem
+          onClick={() => {
+            setConfirmReset(menu.user);
+            setMenu(null);
+          }}
+        >
+          Reset password
+        </MenuItem>
         {me?.is_main_admin && (
           <MenuItem onClick={() => doActive(menu.user)}>
             {menu?.user.is_active ? 'Deactivate account' : 'Activate account'}
@@ -532,6 +556,28 @@ export default function UserManagement() {
       )}
       {dialog === 'bulk' && <BulkDialog onClose={() => setDialog(null)} onDone={created} />}
       <PasswordsDialog rows={passwords} onClose={() => setPasswords(null)} />
+      <Dialog open={Boolean(confirmReset)} onClose={() => setConfirmReset(null)}>
+        <DialogTitle>Reset the password of {confirmReset?.full_name}?</DialogTitle>
+        <DialogContent>
+          <Typography>
+            A new temporary password is made and the old one stops working at once. Use this only
+            when the person forgot their password or never received the first one.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmReset(null)}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              const u = confirmReset;
+              setConfirmReset(null);
+              doReset(u);
+            }}
+          >
+            Reset password
+          </Button>
+        </DialogActions>
+      </Dialog>
       {loading && !result.items.length && (
         <Box sx={{ display: 'grid', placeItems: 'center' }}>
           <CircularProgress size={24} />

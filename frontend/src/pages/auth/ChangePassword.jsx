@@ -15,7 +15,7 @@ const MESSAGES = {
 };
 
 export default function ChangePassword() {
-  const { user, updatePassword, signOut } = useAuth();
+  const { user, updatePassword, signOut, tempPassword } = useAuth();
   const navigate = useNavigate();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -24,6 +24,8 @@ export default function ChangePassword() {
   const [busy, setBusy] = useState(false);
 
   const forced = user?.must_change_password;
+  // right after a login with the temporary password we already know it
+  const knownTemp = forced && tempPassword;
   const tooShort = next.length > 0 && next.length < MIN_CHARS;
   const mismatch = repeat.length > 0 && next !== repeat;
 
@@ -33,7 +35,7 @@ export default function ChangePassword() {
     setError('');
     setBusy(true);
     try {
-      await updatePassword(current, next);
+      await updatePassword(knownTemp ? tempPassword : current, next);
       navigate('/', { replace: true });
     } catch (e) {
       setError(MESSAGES[errorCode(e)] || 'The password was not changed. Please try again.');
@@ -53,15 +55,19 @@ export default function ChangePassword() {
     >
       <Box component="form" onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
         {error && <Alert severity="error">{error}</Alert>}
-        <TextField
-          id="current-password"
-          label={forced ? 'Temporary password' : 'Current password'}
-          type="password"
-          autoComplete="current-password"
-          required
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-        />
+        {!knownTemp && (
+          <TextField
+            id="current-password"
+            label={forced ? 'Temporary password' : 'Current password'}
+            type="password"
+            // a saved browser password must not land in the temporary-password box
+            autoComplete={forced ? 'one-time-code' : 'current-password'}
+            required
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            helperText={forced ? 'The password the admin gave you' : ' '}
+          />
+        )}
         <TextField
           id="new-password"
           label="New password"

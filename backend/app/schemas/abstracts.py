@@ -63,11 +63,31 @@ class PastProjectResponse(BaseModel):
     needs_review: bool
     review_notes: str | None
     duplicate_of_id: int | None
+    hidden: bool = False
+    # AI extraction (empty until processed): problem, objectives, features, category, SDGs
+    problem: str | None = None
+    extracted: dict | None = None
     created_at: datetime
     updated_at: datetime
 
     class Config:
         from_attributes = True
+
+
+class BatchSummary(BaseModel):
+    """One batch of past projects with its processing state (admin past-projects page)."""
+
+    batch: str
+    total: int
+    completed: int
+    in_progress: int
+    failed: int
+    needs_review: int
+    hidden: int
+
+
+class BatchVisibility(BaseModel):
+    hidden: bool
 
 
 class ImportBatchResponse(BaseModel):
