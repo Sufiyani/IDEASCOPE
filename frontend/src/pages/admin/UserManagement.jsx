@@ -275,9 +275,25 @@ function BulkDialog({ onClose, onDone }) {
         {rows.length > 0 && (
           <Typography variant="body2">
             {rows.length} student(s)
-            {bad.length > 0 &&
-              ` · ${bad.length} line(s) need fixing: ${bad.map((b) => b.roll_no || '?').join(', ')}`}
+            {bad.length === 0 && ' · ready'}
           </Typography>
+        )}
+        {bad.length > 0 && (
+          <Alert severity="warning">
+            {bad.length} line(s) need fixing. Each line needs the roll number, a comma (or tab),
+            then the full name.
+            <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
+              {bad.slice(0, 8).map((b, i) => (
+                <li key={i}>
+                  {b.roll_no || '(empty)'}:{' '}
+                  {!ROLL_NO.test(b.roll_no)
+                    ? 'roll number should look like 2023F-BSE-062'
+                    : 'name missing'}
+                </li>
+              ))}
+              {bad.length > 8 && <li>… and {bad.length - 8} more</li>}
+            </Box>
+          </Alert>
         )}
         {progress !== null && <LinearProgress variant="determinate" value={progress} />}
         {failures.length > 0 && (
