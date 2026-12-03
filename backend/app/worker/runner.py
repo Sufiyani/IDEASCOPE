@@ -8,7 +8,9 @@ Run as: python -m app.worker.runner
 from __future__ import annotations
 
 import logging
+import os
 import signal
+import threading
 import time
 import traceback
 from datetime import UTC, datetime
@@ -33,13 +35,25 @@ POLL_INTERVAL = 2  # seconds
 _running = True
 
 
+def _concurrency() -> int:
+    """Jobs run at the same time in this one process (WORKER_CONCURRENCY, 1-8).
+
+    Threads, not extra processes: the BGE-M3 model is loaded once and shared. Most of a
+    job's time is spent waiting for Claude, so a few threads cut the queue time a lot.
+    """
+    try:
+        return max(1, min(8, int(os.getenv("WORKER_CONCURRENCY", "1"))))
+    except ValueError:
+        return 1
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
 
 def _handle_sigterm(signum, frame):
     global _running
-    logger.info("SIGTERM received – shutting down after current job")
+    logger.info("SIGTERM received – shutting down after the running jobs")
     _running = False
 
 
@@ -107,8 +121,8 @@ def _claim_and_run(db: Session) -> bool:
     return True
 
 
-def run_worker() -> None:
-    logger.info("IdeaScope worker started (poll every %ds)", POLL_INTERVAL)
+def _loop() -> None:
+    """One job slot: claim a queued job, run it, repeat (SKIP LOCKED keeps slots apart)."""
     while _running:
         processed = False
         db = SessionLocal()
@@ -122,6 +136,44 @@ def run_worker() -> None:
         if not processed:
             time.sleep(POLL_INTERVAL)
 
+
+def requeue_interrupted(db: Session) -> int:
+    """Jobs left 'running' by a stopped worker go back to the queue (or fail when out
+    of attempts). Safe because production runs exactly one worker process."""
+    stuck = list(db.scalars(select(Job).where(Job.status == JOB_STATUS_RUNNING)))
+    for job in stuck:
+        if (job.attempts or 0) < MAX_JOB_ATTEMPTS:
+            job.status = "queued"
+        else:
+            job.status = JOB_STATUS_FAILED
+            job.finished_at = _now()
+        job.error = "interrupted: the worker stopped while this job was running"
+    db.commit()
+    return len(stuck)
+
+
+def run_worker() -> None:
+    slots = _concurrency()
+    db = SessionLocal()
+    try:
+        if n := requeue_interrupted(db):
+            logger.warning("Re-queued %d job(s) interrupted by the last shutdown", n)
+    except Exception:
+        logger.exception("Could not re-queue interrupted jobs")
+    finally:
+        db.close()
+    logger.info("IdeaScope worker started (%d job slot(s), poll every %ds)", slots, POLL_INTERVAL)
+    if slots == 1:
+        _loop()
+    else:
+        threads = [
+            threading.Thread(target=_loop, name=f"job-slot-{n + 1}", daemon=False)
+            for n in range(slots)
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
     logger.info("Worker stopped cleanly")
 
 

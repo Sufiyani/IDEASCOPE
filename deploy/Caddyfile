@@ -1,0 +1,58 @@
+# IdeaScope web server (Caddy).  Owner: Member 1 (deployment)
+#
+# SITE_ADDRESS (from .env):
+#   :80                      on a laptop, plain http://localhost (no certificate)
+#   1-2-3-4.sslip.io         on the server: Caddy gets and renews a Let's Encrypt
+#                            certificate by itself, and redirects http to https
+#   ideascope.example.com    later, with the real domain (same, automatic)
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# uploads: Excel files and idea documents (MAX_UPLOAD_MB is 10 in .env)
+	request_body {
+		max_size 12MB
+	}
+
+	# the API, without the /api prefix (FastAPI runs with --root-path /api)
+	handle_path /api/* {
+		reverse_proxy api:8000 {
+			transport http {
+				read_timeout 180s
+			}
+		}
+	}
+
+	# the React app; unknown paths go to index.html so the app's own routes work
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	# robots.txt: this is a private login system, search engines should not list it
+	handle /robots.txt {
+		respond "User-agent: *
+Disallow: /
+" 200
+	}
+
+	header {
+		# browsers use only https for this site for one year (ignored on plain http)
+		Strict-Transport-Security "max-age=31536000"
+		# only our own scripts; MUI writes inline styles; Inter font from Google Fonts;
+		# blob: for downloaded proposals; no frames, plugins or foreign form targets
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

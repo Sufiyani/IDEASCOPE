@@ -1,0 +1,9 @@
+# Build context of deploy/web.Dockerfile is the repository root: send only what it needs.
+.git
+.env
+*.env
+backend
+postman
+docs
+**/node_modules
+**/dist
