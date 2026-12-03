@@ -109,3 +109,111 @@ def test_report_shows_the_batch_of_each_similar_project(client, db, student_user
     )
     top = r.json()["similar_projects"][0]
     assert top["batch"] == db.get(PastProject, top["past_project_id"]).batch
+
+
+# ── whole-batch admin actions ────────────────────────────────────────────────
+
+
+def _auth(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+def two_batches(db, tmp_path):
+    admin = _make_user(db, username="adm", full_name="Admin", role="admin")
+    run_import(db, admin, excel(tmp_path / "a.xlsx", [DENTAL, LIBRARY]), "2022F")
+    run_import(db, admin, excel(tmp_path / "b.xlsx", [CANTEEN]), "2023S")
+    return admin
+
+
+def test_batch_list_counts(client, db, tmp_path, admin_token):
+    two_batches(db, tmp_path)
+    r = client.get("/abstracts/batches", headers=_auth(admin_token))
+    assert r.status_code == 200
+    rows = {b["batch"]: b for b in r.json()}
+    assert rows["2022F"]["total"] == 2 and rows["2023S"]["total"] == 1
+    assert rows["2022F"]["in_progress"] == 2  # queued for the AI, not processed yet
+    assert rows["2022F"]["hidden"] == 0
+
+
+def test_hidden_batch_is_left_out_of_the_comparison(client, db, tmp_path, admin_token):
+    from app.ai import jobs
+    from tests.api.test_ai_jobs import process
+
+    two_batches(db, tmp_path)
+    for project in db.scalars(select(PastProject)).all():
+        process(db, project)
+    assert len(jobs.load_knowledge_base(db).projects) == 3
+
+    r = client.post(
+        "/abstracts/batches/2022F/visibility", json={"hidden": True}, headers=_auth(admin_token)
+    )
+    assert r.status_code == 200 and r.json()["projects"] == 2
+    kb = jobs.load_knowledge_base(db)
+    assert [p.title for p in kb.projects.values()] == [CANTEEN[0]]
+
+    client.post(
+        "/abstracts/batches/2022F/visibility", json={"hidden": False}, headers=_auth(admin_token)
+    )
+    assert len(jobs.load_knowledge_base(db).projects) == 3
+    r = client.post(
+        "/abstracts/batches/1999F/visibility", json={"hidden": True}, headers=_auth(admin_token)
+    )
+    assert r.status_code == 404
+
+
+def test_delete_batch_needs_the_label_repeated(client, db, tmp_path, admin_token):
+    two_batches(db, tmp_path)
+    assert client.delete("/abstracts/batches/2022F", headers=_auth(admin_token)).status_code == 422
+    r = client.delete("/abstracts/batches/2022F?confirm=2022F", headers=_auth(admin_token))
+    assert r.status_code == 200 and r.json()["deleted"] == 2
+    assert {p.batch for p in db.scalars(select(PastProject)).all()} == {"2023S"}
+
+
+def test_batch_actions_are_admin_only(client, db, tmp_path, student_token):
+    two_batches(db, tmp_path)
+    h = _auth(student_token)
+    assert client.get("/abstracts/batches", headers=h).status_code == 403
+    assert (
+        client.post(
+            "/abstracts/batches/2022F/visibility", json={"hidden": True}, headers=h
+        ).status_code
+        == 403
+    )
+    assert client.delete("/abstracts/batches/2022F?confirm=2022F", headers=h).status_code == 403
+
+
+def test_editing_the_abstract_runs_the_ai_again(client, db, tmp_path, admin_token):
+    from app.models.job import Job
+
+    two_batches(db, tmp_path)
+    project = db.scalar(select(PastProject).where(PastProject.title == CANTEEN[0]))
+    for job in db.scalars(select(Job)).all():
+        job.status = "done"
+    project.status = "completed"
+    db.commit()
+    r = client.patch(
+        f"/abstracts/{project.id}",
+        json={"abstract": CANTEEN[1] + " Payment by JazzCash is included."},
+        headers=_auth(admin_token),
+    )
+    assert r.status_code == 200 and r.json()["status"] == "pending"
+    queued = db.scalars(
+        select(Job).where(Job.status == "queued", Job.target_id == project.id)
+    ).all()
+    assert len(queued) == 1
+    # a supervisor-only change does not cost an AI run
+    r = client.patch(
+        f"/abstracts/{project.id}", json={"supervisor": "Sir X"}, headers=_auth(admin_token)
+    )
+    assert (
+        len(
+            db.scalars(select(Job).where(Job.status == "queued", Job.target_id == project.id)).all()
+        )
+        == 1
+    )
+
+
+def test_search_past_projects(client, db, tmp_path, admin_token):
+    two_batches(db, tmp_path)
+    r = client.get("/abstracts?q=canteen", headers=_auth(admin_token))
+    assert [p["title"] for p in r.json()] == [CANTEEN[0]]

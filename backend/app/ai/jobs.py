@@ -182,7 +182,11 @@ def load_knowledge_base(db: Session) -> KnowledgeBase:
     """Every processed past project with its extraction and search vector."""
     rows = db.scalars(
         select(PastProjectRow)
-        .where(PastProjectRow.status == "completed", PastProjectRow.emb_abstract.is_not(None))
+        .where(
+            PastProjectRow.status == "completed",
+            PastProjectRow.emb_abstract.is_not(None),
+            PastProjectRow.hidden.is_(False),  # admin hid the batch
+        )
         .order_by(PastProjectRow.id)
     ).all()
     projects = [

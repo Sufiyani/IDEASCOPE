@@ -19,6 +19,8 @@ from app.core.config import settings
 from app.core.deps import get_current_user, get_db, require_admin
 from app.models.user import User
 from app.schemas.abstracts import (
+    BatchSummary,
+    BatchVisibility,
     ImportBatchResponse,
     PastProjectCreate,
     PastProjectResponse,
@@ -152,11 +154,54 @@ async def list_abstracts(
     batch: str | None = None,
     status_filter: str | None = None,
     needs_review: bool | None = None,
+    q: str | None = None,
 ):
     """List past projects. needs_review=true: the admin's review list (for example
-    projects that look like a project of an earlier batch)."""
+    projects that look like a project of an earlier batch). q: search title/abstract."""
     service = AbstractService(db)
-    return service.list_past_projects(skip, limit, batch, status_filter, needs_review)
+    return service.list_past_projects(skip, min(limit, 500), batch, status_filter, needs_review, q)
+
+
+# ── whole batches (admin) ──────────────────────────────────────────────────────
+
+
+@router.get("/batches", response_model=list[BatchSummary])
+def list_batches(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
+):
+    """Every batch with its counts (processed, processing, failed, review, hidden)."""
+    return AbstractService(db).list_batches()
+
+
+@router.post("/batches/{batch}/visibility")
+def set_batch_visibility(
+    batch: str,
+    body: BatchVisibility,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
+):
+    """Hide a batch from the AI comparison (kept in the database), or show it again."""
+    count = AbstractService(db).set_batch_hidden(batch, body.hidden)
+    if count == 0:
+        raise HTTPException(status_code=404, detail="batch_not_found")
+    return {"batch": batch, "hidden": body.hidden, "projects": count}
+
+
+@router.delete("/batches/{batch}")
+def delete_batch(
+    batch: str,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
+    confirm: str = "",
+):
+    """Delete every project of a batch. The batch label must be repeated in ?confirm=."""
+    if confirm != batch:
+        raise HTTPException(status_code=422, detail="confirm_batch_label")
+    count = AbstractService(db).delete_batch(batch)
+    if count == 0:
+        raise HTTPException(status_code=404, detail="batch_not_found")
+    return {"batch": batch, "deleted": count}
 
 
 @router.get("/{abstract_id}", response_model=PastProjectResponse)
@@ -180,11 +225,17 @@ async def update_abstract(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[User, Depends(require_admin)],
 ):
-    """Update a past project abstract."""
+    """Update a past project. A changed title or abstract runs the AI extraction again."""
     service = AbstractService(db)
+    changed_text = bool({"title", "abstract"} & update_data.model_fields_set)
     updated = service.update_past_project(abstract_id, update_data)
     if not updated:
         raise HTTPException(status_code=404, detail="Past project not found")
+    if changed_text and not service.process_job_running(abstract_id):
+        updated.status = "pending"
+        enqueue_job(db, "process_abstract", target_id=abstract_id, created_by=current_user.id)
+        db.commit()
+        db.refresh(updated)
     return updated
 
 
