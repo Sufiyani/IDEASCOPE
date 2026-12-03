@@ -1,0 +1,14 @@
+// Student proposals (backend/app/routers/proposals.py).
+import client from './client';
+
+const data = (request) => request.then((r) => r.data);
+
+export const listProposals = (groupId) =>
+  data(client.get('/proposals', { params: groupId ? { group_id: groupId } : {} }));
+export const getProposal = (id) => data(client.get(`/proposals/${id}`));
+export const createProposal = (body) => data(client.post('/proposals', body));
+export const updateProposal = (id, body) => data(client.patch(`/proposals/${id}`, body));
+export const analyzeProposal = (id) => data(client.post(`/proposals/${id}/analyze`));
+export const getFinalScope = (id) => data(client.get(`/proposals/${id}/final-scope`));
+export const confirmFinalScope = (id, body) =>
+  data(client.post(`/proposals/${id}/final-scope`, body));
