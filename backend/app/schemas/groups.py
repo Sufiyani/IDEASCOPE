@@ -13,6 +13,9 @@ class GroupCreate(BaseModel):
 
 
 class AddMemberRequest(BaseModel):
+    """The leader (or an admin) adds a student by roll number (or by user id)."""
+
+    roll_no: str | None = None
     user_id: int | None = None
 
 

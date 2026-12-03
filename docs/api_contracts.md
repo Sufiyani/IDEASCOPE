@@ -232,7 +232,7 @@ For a student: changing `roll_no` also updates `username`.
 { "temporary_password": "Abc123Xyz9" }
 ```
 
-**Errors:** 400 `use_change_password`, 403 `main_admin_protected`
+**Errors:** 400 `use_change_password`, 403 `main_admin_protected`, 403 `only_main_admin_resets_admins` (another admin's password: main admin only)
 
 ---
 
@@ -271,12 +271,13 @@ For a student: changing `roll_no` also updates `username`.
 
 **Request:**
 ```json
-{ "user_id": 5 }
+{ "roll_no": "2023F-BSE-005" }
 ```
 
-`user_id` is optional; omitting it means "join myself".  
+Only the group leader or an admin adds members (students cannot add themselves: that
+would let anyone read another group's proposal). `user_id` may be sent instead of `roll_no`.  
 **Response 201:** Group object  
-**Errors:** 409 `not_a_student`, 409 `already_in_group`, 409 `group_full`
+**Errors:** 403 `only_leader_adds_members`, 404 `student_not_found`, 422 `roll_no_required`, 409 `not_a_student`, 409 `already_in_group`, 409 `group_full`
 
 ---
 

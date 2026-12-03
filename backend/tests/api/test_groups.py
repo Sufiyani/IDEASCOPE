@@ -167,3 +167,52 @@ def test_list_groups_admin_only(client, admin_token, student_token, student_user
 
     r2 = client.get("/groups", headers=_auth(student_token))
     assert r2.status_code == 403
+
+
+# ── who may add members (Member 1 security pass) ─────────────────────────────
+
+
+def test_leader_adds_by_roll_no(client, student_token, admin_token):
+    group_id = client.post("/groups", json={"name": "T"}, headers=_auth(student_token)).json()["id"]
+    _make_student(client, admin_token, "2023F-BSE-002", "2")
+    r = client.post(
+        f"/groups/{group_id}/members",
+        json={"roll_no": "2023f-bse-002 "},
+        headers=_auth(student_token),
+    )
+    assert r.status_code == 201, r.text
+    assert {m["roll_no"] for m in r.json()["members"]} == {"2023F-BSE-001", "2023F-BSE-002"}
+    r = client.post(
+        f"/groups/{group_id}/members",
+        json={"roll_no": "2023F-BSE-777"},
+        headers=_auth(student_token),
+    )
+    assert r.status_code == 404 and r.json()["detail"] == "student_not_found"
+    r = client.post(f"/groups/{group_id}/members", json={}, headers=_auth(student_token))
+    assert r.status_code == 422
+
+
+def test_student_cannot_join_another_group_alone(client, student_token, admin_token):
+    group_id = client.post("/groups", json={"name": "T"}, headers=_auth(student_token)).json()["id"]
+    s2 = _make_student(client, admin_token, "2023F-BSE-002", "2")
+    t2 = client.post(
+        "/auth/login", json={"username": "2023f-bse-002", "password": s2["temporary_password"]}
+    ).json()["access_token"]
+    t2 = client.post(
+        "/auth/change-password",
+        json={"current_password": s2["temporary_password"], "new_password": "Password2x"},
+        headers=_auth(t2),
+    ).json()["access_token"]
+    for body in ({}, {"user_id": s2["user"]["id"]}, {"roll_no": "2023F-BSE-002"}):
+        r = client.post(f"/groups/{group_id}/members", json=body, headers=_auth(t2))
+        assert r.status_code == 403 and r.json()["detail"] == "only_leader_adds_members"
+
+
+def test_only_main_admin_resets_another_admin(client, db, admin_token, main_admin_token):
+    from tests.api.conftest import _make_user
+
+    other = _make_user(db, username="admin2", full_name="Admin Two", role="admin")
+    r = client.post(f"/users/{other.id}/reset-password", headers=_auth(admin_token))
+    assert r.status_code == 403 and r.json()["detail"] == "only_main_admin_resets_admins"
+    r = client.post(f"/users/{other.id}/reset-password", headers=_auth(main_admin_token))
+    assert r.status_code == 200

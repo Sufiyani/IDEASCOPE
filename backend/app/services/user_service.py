@@ -211,6 +211,9 @@ def reset_password(db: Session, user_id: int, actor: User) -> dict:
 
     if user.is_main_admin:
         raise HTTPException(status_code=403, detail="main_admin_protected")
+    if user.role == "admin" and not actor.is_main_admin:
+        # a temporary password lets the resetter log in as that admin
+        raise HTTPException(status_code=403, detail="only_main_admin_resets_admins")
 
     temp = generate_temp_password()
     user.password_hash = hash_password(temp)
