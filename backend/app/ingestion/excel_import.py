@@ -13,7 +13,7 @@ from pathlib import Path
 import pandas as pd
 from sqlalchemy.orm import Session
 
-from app.ingestion.dedupe import is_duplicate
+from app.ingestion.dedupe import find_earlier_project, is_duplicate
 from app.ingestion.normalize import normalize_project_type, normalize_sdg_text
 from app.models.import_batch import ImportBatch
 from app.models.past_project import PastProject
@@ -54,7 +54,8 @@ class ImportResult:
     def __init__(self):
         self.total_rows = 0
         self.created = 0
-        self.duplicates = 0
+        self.duplicates = 0  # same project repeated inside this batch: skipped
+        self.earlier_matches = 0  # kept, but looks like a project of another batch
         self.failed = 0
         self.errors: list[str] = []
 
@@ -165,11 +166,13 @@ def _process_row(
     if not abstract or abstract == "nan":
         raise ValueError("Abstract is empty")
 
-    # Check for duplicates
-    is_dup, _dup_id = is_duplicate(db, title, abstract)
+    # Same project repeated in this batch (several members sent the form): skip it.
+    # A similar project from another batch is kept (see find_earlier_project below).
+    is_dup, _dup_id = is_duplicate(db, title, abstract, batch=batch_label)
     if is_dup:
         result.duplicates += 1
         return
+    earlier = find_earlier_project(db, title, abstract, batch_label) if batch_label else None
 
     # Extract optional fields
     project_type = None
@@ -200,6 +203,16 @@ def _process_row(
         abstract_words=len(abstract.split()),
         sdg_raw=sdg_raw,
     )
+    if earlier is not None:
+        earlier_id, earlier_batch, score = earlier
+        proj.duplicate_of_id = earlier_id
+        proj.needs_review = True
+        proj.review_notes = (
+            f"Looks like project #{earlier_id} of batch {earlier_batch} "
+            f"(similarity {score}). Kept: the idea may have been built again. "
+            "If the same file was uploaded twice, delete this one."
+        )
+        result.earlier_matches += 1
     db.add(proj)
     db.flush()
 

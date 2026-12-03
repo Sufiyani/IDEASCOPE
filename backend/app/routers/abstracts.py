@@ -151,10 +151,12 @@ async def list_abstracts(
     limit: int = 100,
     batch: str | None = None,
     status_filter: str | None = None,
+    needs_review: bool | None = None,
 ):
-    """List all past project abstracts with filters."""
+    """List past projects. needs_review=true: the admin's review list (for example
+    projects that look like a project of an earlier batch)."""
     service = AbstractService(db)
-    return service.list_past_projects(skip, limit, batch, status_filter)
+    return service.list_past_projects(skip, limit, batch, status_filter, needs_review)
 
 
 @router.get("/{abstract_id}", response_model=PastProjectResponse)

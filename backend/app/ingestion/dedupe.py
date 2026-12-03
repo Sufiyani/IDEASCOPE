@@ -18,43 +18,59 @@ from app.services.settings_service import get_setting_value
 DEFAULT_SIMILARITY_THRESHOLD = 85  # 0-100 scale
 
 
-def is_duplicate(db: Session, title: str, abstract: str) -> tuple[bool, int | None]:
-    """
-    Check if a past project with similar title+abstract already exists.
-
-    Args:
-        db: SQLAlchemy session.
-        title: Project title.
-        abstract: Project abstract.
-
-    Returns:
-        (is_duplicate, duplicate_id): If duplicate found, returns (True, project_id).
-    """
-    # Get threshold from settings
-    threshold_str = get_setting_value(db, "dedupe_threshold", str(DEFAULT_SIMILARITY_THRESHOLD))
+def _threshold(db: Session) -> int:
     try:
-        threshold = int(threshold_str)
-    except ValueError:
-        threshold = DEFAULT_SIMILARITY_THRESHOLD
+        return int(get_setting_value(db, "dedupe_threshold", str(DEFAULT_SIMILARITY_THRESHOLD)))
+    except (TypeError, ValueError):
+        return DEFAULT_SIMILARITY_THRESHOLD
 
-    # Query all existing projects
+
+def _similarity(title: str, abstract: str, other_title: str, other_abstract: str) -> float:
+    title_sim = fuzz.ratio(title.lower(), other_title.lower())
+    abstract_sim = fuzz.partial_ratio(abstract.lower(), other_abstract.lower())
+    return (title_sim * 0.6) + (abstract_sim * 0.4)
+
+
+def is_duplicate(
+    db: Session, title: str, abstract: str, batch: str | None = None
+) -> tuple[bool, int | None]:
+    """
+    True when the SAME project is already in this batch (for example several group
+    members submitted the same form). Only rows of the same batch are compared:
+    a similar project from another year is a different project built again, and
+    must stay in the knowledge base (see find_earlier_project).
+
+    batch=None compares with every project (kept for old callers and tests).
+    """
+    threshold = _threshold(db)
     stmt = select(PastProject.id, PastProject.title, PastProject.abstract)
-    rows = db.execute(stmt).all()
-
-    for row in rows:
-        existing_id, existing_title, existing_abstract = row
-
-        # Compute similarity scores
-        title_sim = fuzz.ratio(title.lower(), existing_title.lower())
-        abstract_sim = fuzz.partial_ratio(abstract.lower(), existing_abstract.lower())
-
-        # Combined score (weighted average)
-        combined = (title_sim * 0.6) + (abstract_sim * 0.4)
-
-        if combined >= threshold:
+    if batch is not None:
+        stmt = stmt.where(PastProject.batch == batch)
+    for existing_id, existing_title, existing_abstract in db.execute(stmt).all():
+        if _similarity(title, abstract, existing_title, existing_abstract) >= threshold:
             return True, existing_id
-
     return False, None
+
+
+def find_earlier_project(
+    db: Session, title: str, abstract: str, batch: str
+) -> tuple[int, str, float] | None:
+    """The most similar project from ANOTHER batch, if it passes the duplicate threshold.
+
+    Returns (project id, its batch, score). The import keeps the new project and marks
+    it for admin review ("looks like project #id of batch X"), so students see that the
+    idea was built in more than one year, and the admin can spot a file uploaded twice.
+    """
+    threshold = _threshold(db)
+    best = None
+    stmt = select(PastProject.id, PastProject.batch, PastProject.title, PastProject.abstract).where(
+        PastProject.batch != batch
+    )
+    for existing_id, existing_batch, existing_title, existing_abstract in db.execute(stmt).all():
+        score = _similarity(title, abstract, existing_title, existing_abstract)
+        if score >= threshold and (best is None or score > best[2]):
+            best = (existing_id, existing_batch, round(score, 1))
+    return best
 
 
 def find_potential_duplicates(db: Session, title: str, abstract: str, top_n: int = 5) -> list[dict]:

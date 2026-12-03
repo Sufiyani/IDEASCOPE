@@ -49,9 +49,12 @@ class AbstractService:
         limit: int = 100,
         batch: str | None = None,
         status_filter: str | None = None,
+        needs_review: bool | None = None,
     ) -> list[PastProject]:
         """List past projects with filters."""
         query = self.db.query(PastProject)
+        if needs_review is not None:
+            query = query.filter(PastProject.needs_review.is_(needs_review))
 
         if batch:
             query = query.filter(PastProject.batch == batch)
