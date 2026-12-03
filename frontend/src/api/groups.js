@@ -6,7 +6,8 @@ const data = (request) => request.then((r) => r.data);
 /** The student's own group, or rejects with 404 'no_group'. */
 export const getMyGroup = () => data(client.get('/groups/me'));
 export const createGroup = (name) => data(client.post('/groups', { name }));
-export const addMember = (groupId, userId) =>
-  data(client.post(`/groups/${groupId}/members`, userId ? { user_id: userId } : {}));
+/** Only the group leader (or an admin) adds a member, by roll number. */
+export const addMember = (groupId, rollNo) =>
+  data(client.post(`/groups/${groupId}/members`, { roll_no: rollNo }));
 export const removeMember = (groupId, userId) =>
   client.delete(`/groups/${groupId}/members/${userId}`);
