@@ -7,6 +7,8 @@ Endpoints for managing past project abstracts and Excel imports.
 
 from __future__ import annotations
 
+import re
+import uuid
 from pathlib import Path
 from typing import Annotated
 
@@ -60,12 +62,17 @@ async def import_excel(
             detail="File must be Excel (.xlsx, .xls) or CSV (.csv)",
         )
 
-    # Save file to shared volume (mounted at /data/uploads in both api and worker)
+    # the batch label becomes part of the file name: allow only a short plain label
+    batch = (batch or "").strip()
+    if not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z_-]{0,19}", batch):
+        raise HTTPException(status_code=422, detail="invalid_batch_label")
+
+    # Save file to shared volume (mounted at /data/uploads in both api and worker).
+    # The stored name is ours (batch + random id), never the client's file name, so a
+    # name like '../../x.xlsx' cannot write outside the folder.
     temp_dir = Path(settings.upload_dir) / "imports"
     temp_dir.mkdir(parents=True, exist_ok=True)
-
-    # Create unique filename with batch label
-    temp_file = temp_dir / f"{batch}_{file.filename}"
+    temp_file = temp_dir / f"{batch}_{uuid.uuid4().hex}{file_ext}"
 
     try:
         # Read file async, write synchronously
@@ -105,10 +112,7 @@ async def import_excel(
         # Clean up temp file on error
         if temp_file.exists():
             temp_file.unlink()
-        raise HTTPException(
-            status_code=500,
-            detail=f"Import failed: {e!s}",
-        )
+        raise HTTPException(status_code=500, detail="import_failed") from e
 
 
 @router.get("/import/{batch_id}", response_model=ImportBatchResponse)

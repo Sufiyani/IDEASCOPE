@@ -233,7 +233,10 @@ class ProposalService:
             text = extract_text_from_file(path)
         except TextExtractionError as error:
             shutil.rmtree(folder, ignore_errors=True)
-            raise HTTPException(status_code=422, detail=f"text_extraction_failed: {error}")
+            # no library messages or server paths to the client
+            empty = "No text content" in str(error)
+            detail = "no_text_found" if empty else "text_extraction_failed"
+            raise HTTPException(status_code=422, detail=detail) from error
 
         document = Document(
             group_id=proposal.group_id,

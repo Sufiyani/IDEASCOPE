@@ -197,3 +197,31 @@ def test_get_import_batch_not_found(client, admin_token):
     """Test getting non-existent batch."""
     r = client.get("/abstracts/import/99999", headers=_auth(admin_token))
     assert r.status_code == 404
+
+
+def test_import_file_name_cannot_leave_the_upload_folder(
+    client, db, sample_excel_file, admin_token, tmp_path, monkeypatch
+):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    data = sample_excel_file.read_bytes()
+    r = client.post(
+        "/abstracts/import",
+        files={"file": ("../../../evil.xlsx", data)},
+        data={"batch": "2024F"},
+        headers=_auth(admin_token),
+    )
+    assert r.status_code == 202, r.text
+    stored = Path(db.get(ImportBatch, r.json()["id"]).file_name)
+    assert stored.parent == tmp_path / "imports" and stored.name.startswith("2024F_")
+    assert stored.suffix == ".xlsx" and "evil" not in stored.name
+
+    for label in ("../../x", "2024F/../a", "", "a" * 30):
+        r = client.post(
+            "/abstracts/import",
+            files={"file": ("ok.xlsx", data)},
+            data={"batch": label},
+            headers=_auth(admin_token),
+        )
+        assert r.status_code == 422, label
