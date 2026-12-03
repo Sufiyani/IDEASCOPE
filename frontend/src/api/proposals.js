@@ -12,3 +12,10 @@ export const analyzeProposal = (id) => data(client.post(`/proposals/${id}/analyz
 export const getFinalScope = (id) => data(client.get(`/proposals/${id}/final-scope`));
 export const confirmFinalScope = (id, body) =>
   data(client.post(`/proposals/${id}/final-scope`, body));
+
+/** Upload the idea document (PDF/DOCX/TXT). Returns { document, extracted_words, proposal_status }. */
+export function uploadIdeaFile(id, file) {
+  const form = new FormData();
+  form.append('file', file);
+  return data(client.post(`/proposals/${id}/documents`, form));
+}

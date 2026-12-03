@@ -16,6 +16,10 @@ import ReadinessReport from '../pages/student/ReadinessReport';
 import Suggestions from '../pages/student/Suggestions';
 import GenerateProposal from '../pages/student/GenerateProposal';
 import ReviewAIPanel from '../pages/admin/ReviewAIPanel';
+import UserManagement from '../pages/admin/UserManagement';
+import CreateJoinGroup from '../pages/student/CreateJoinGroup';
+import IdeaUpload from '../pages/student/IdeaUpload';
+import FinalScope from '../pages/student/FinalScope';
 import NotFound from '../pages/common/NotFound';
 import Privacy from '../pages/common/Privacy';
 
@@ -113,17 +117,11 @@ const router = createBrowserRouter([
           {
             element: <RoleGuard role="student" />,
             children: [
-              { path: '/group', element: soon('My group', 'Create a group or join one.') },
-              {
-                path: '/idea',
-                element: soon('My idea', 'Upload your idea document and fill the short form.'),
-              },
+              { path: '/group', element: <CreateJoinGroup /> },
+              { path: '/idea', element: <IdeaUpload /> },
               { path: '/report', element: <ReportPage /> },
               { path: '/suggestions', element: <SuggestionsPage /> },
-              {
-                path: '/final-scope',
-                element: soon('Final Scope', 'Confirm features, category and SDGs.'),
-              },
+              { path: '/final-scope', element: <FinalScope /> },
               { path: '/proposal', element: <ProposalPage /> },
             ],
           },
@@ -141,9 +139,12 @@ const router = createBrowserRouter([
               { path: 'quotas', element: soon('Quotas', 'Limits per category and SDG.') },
               {
                 path: 'settings',
-                element: soon('Settings', 'Weights, risk bands, generic features.'),
+                element: soon(
+                  'Settings',
+                  'Academic year, group size, duplicate threshold, milestones.',
+                ),
               },
-              { path: 'users', element: soon('Users', 'Accounts of students and admins.') },
+              { path: 'users', element: <UserManagement /> },
             ],
           },
           { path: '*', element: <NotFound /> },
