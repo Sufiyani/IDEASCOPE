@@ -113,6 +113,21 @@ class AbstractService:
         self.db.refresh(project)
         return project
 
+    def process_job_running(self, project_id: int) -> bool:
+        """True when a process_abstract job for this project is queued or running."""
+        from app.models.job import Job
+
+        return (
+            self.db.query(Job.id)
+            .filter(
+                Job.type == "process_abstract",
+                Job.target_id == project_id,
+                Job.status.in_(("queued", "running")),
+            )
+            .first()
+            is not None
+        )
+
     def get_import_batch(self, batch_id: int) -> ImportBatch | None:
         """Get import batch by ID."""
         return self.db.query(ImportBatch).filter(ImportBatch.id == batch_id).first()

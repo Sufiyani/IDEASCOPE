@@ -48,6 +48,47 @@ def seed_reference_data(db: Session) -> None:
     db.commit()
 
 
+def default_settings() -> dict[str, tuple[object, str]]:
+    """Settings the code really reads. Scoring weights and risk bands stay in code
+    (app/ai/scoring.py) on purpose: changing them would make old reports incomparable."""
+    from datetime import UTC, datetime
+
+    from app.core.constants import DEFAULT_MAX_GROUP_SIZE
+    from app.docgen.gantt import DEFAULT_MILESTONES
+    from app.ingestion.dedupe import DEFAULT_SIMILARITY_THRESHOLD
+
+    return {
+        "academic_year": (
+            datetime.now(UTC).year,
+            "FYP year for new proposals and the quota dashboard",
+        ),
+        "max_group_size": (DEFAULT_MAX_GROUP_SIZE, "Most students in one group"),
+        "dedupe_threshold": (
+            DEFAULT_SIMILARITY_THRESHOLD,
+            "Excel import: titles at least this similar (0-100) count as duplicates",
+        ),
+        "fyp_milestones": (
+            [{"name": m.name, "week": m.week} for m in DEFAULT_MILESTONES],
+            "SSUET milestones (week numbers) used in the generated Gantt chart",
+        ),
+    }
+
+
+def seed_default_settings(db: Session) -> None:
+    """Insert missing default settings; never overwrite a value the admin changed."""
+    from sqlalchemy import select
+
+    from app.models.setting import Setting
+
+    for key, (value, description) in default_settings().items():
+        if db.scalar(select(Setting).where(Setting.key == key)) is None:
+            db.add(Setting(key=key, value=value, description=description))
+            print(f"  [created] setting {key} = {value}")
+        else:
+            print(f"  [exists]  setting {key}")
+    db.commit()
+
+
 def create_main_admin(db: Session) -> None:
     """Create the main admin if one does not already exist."""
     if not settings.main_admin_email or not settings.main_admin_password:
@@ -81,6 +122,8 @@ if __name__ == "__main__":
     try:
         print("\n-- Seeding reference data --")
         seed_reference_data(db)
+        print("\n-- Default settings --")
+        seed_default_settings(db)
         print("\n-- Creating main admin --")
         create_main_admin(db)
         print("\nDone.")

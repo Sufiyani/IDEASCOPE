@@ -115,7 +115,7 @@ async def import_excel(
 async def get_import_batch_status(
     batch_id: int,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
     """Get import batch status and statistics."""
     service = AbstractService(db)
@@ -129,11 +129,14 @@ async def get_import_batch_status(
 async def create_abstract(
     abstract: PastProjectCreate,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
     """Create a new past project abstract."""
     service = AbstractService(db)
-    return service.create_past_project(abstract, current_user.id)
+    project = service.create_past_project(abstract, current_user.id)
+    enqueue_job(db, "process_abstract", target_id=project.id, created_by=current_user.id)
+    db.commit()
+    return project
 
 
 @router.get("", response_model=list[PastProjectResponse])
@@ -169,7 +172,7 @@ async def update_abstract(
     abstract_id: int,
     update_data: PastProjectUpdate,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
     """Update a past project abstract."""
     service = AbstractService(db)
@@ -183,7 +186,7 @@ async def update_abstract(
 async def delete_abstract(
     abstract_id: int,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
     """Delete a past project abstract."""
     service = AbstractService(db)
@@ -196,11 +199,16 @@ async def delete_abstract(
 async def reprocess_abstract(
     abstract_id: int,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
-    """Reprocess a past project abstract (re-extract, re-analyze)."""
+    """Run the AI extraction again for one past project (admin only)."""
     service = AbstractService(db)
-    reprocessed = service.reprocess_past_project(abstract_id)
-    if not reprocessed:
+    if service.get_past_project(abstract_id) is None:
         raise HTTPException(status_code=404, detail="Past project not found")
+    if service.process_job_running(abstract_id):
+        raise HTTPException(status_code=409, detail="processing_running")
+    reprocessed = service.reprocess_past_project(abstract_id)
+    enqueue_job(db, "process_abstract", target_id=abstract_id, created_by=current_user.id)
+    db.commit()
+    db.refresh(reprocessed)
     return reprocessed

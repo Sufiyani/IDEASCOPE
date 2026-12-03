@@ -1,52 +1,99 @@
 """
 IdeaScope – Proposals schemas.
-Owner: Member 3 (Sarmad Arshad)
+Owner: Member 3 (Sarmad Arshad); authorization and Final Scope shape by Member 1.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 # ── Request Schemas ──────────────────────────────────────────────────────────
 
 
 class ProposalCreate(BaseModel):
-    """Create a new proposal."""
+    """Create a new proposal for the student's own group.
 
-    group_id: int
-    year: int = Field(..., ge=2020, le=2030)
+    group_id and year are optional: the group is the student's own group and the
+    year comes from the 'academic_year' setting. A different group_id is rejected.
+    """
+
+    group_id: int | None = None
+    year: int | None = Field(None, ge=2020, le=2100)  # ignored; kept for old clients
     title: str = Field(..., min_length=1, max_length=500)
     project_type: str | None = Field(None, pattern=r"^(research|product_service)$")
-    form_data: dict[str, Any]
-    idea_text: str | None = None
+    form_data: dict[str, Any] = Field(default_factory=dict)
+    idea_text: str | None = Field(None, max_length=50_000)
 
 
 class ProposalUpdate(BaseModel):
-    """Update a proposal."""
+    """Students edit their idea. The status is never set here."""
+
+    model_config = ConfigDict(extra="forbid")
 
     title: str | None = Field(None, min_length=1, max_length=500)
     project_type: str | None = Field(None, pattern=r"^(research|product_service)$")
     form_data: dict[str, Any] | None = None
-    idea_text: str | None = None
-    status: str | None = None
+    idea_text: str | None = Field(None, max_length=50_000)
 
 
-class DocumentUpload(BaseModel):
-    """Document upload metadata."""
+class FinalScopeFeature(BaseModel):
+    title: str = Field(..., min_length=1, max_length=200)
+    description: str = Field("", max_length=2000)
+    source: Literal["student", "suggestion"] = "student"
 
-    doc_type: str = Field(..., pattern=r"^(abstract|supplementary|other)$")
+    @field_validator("title", "description")
+    @classmethod
+    def _strip(cls, value: str) -> str:
+        return value.strip()
+
+
+class FinalScopeFeatures(BaseModel):
+    """Stored as {"features": [{title, description, source}]} in final_scopes.features."""
+
+    features: list[FinalScopeFeature] = Field(..., min_length=1, max_length=20)
+
+    @model_validator(mode="after")
+    def _no_empty_or_duplicate(self) -> FinalScopeFeatures:
+        titles = [f.title.lower() for f in self.features]
+        if any(not t for t in titles):
+            raise ValueError("feature title cannot be empty")
+        if len(set(titles)) != len(titles):
+            raise ValueError("feature titles must be unique")
+        return self
 
 
 class FinalScopeCreate(BaseModel):
-    """Create final scope for a proposal."""
+    """Student confirms the Final Scope after the Readiness Report."""
 
-    primary_category_id: int
-    secondary_category_id: int | None = None
-    sdg_numbers: list[int] = Field(..., min_items=1, max_items=17)
-    features: dict[str, Any] = Field(default_factory=dict)
+    primary_category_id: int = Field(..., ge=1)
+    secondary_category_id: int | None = Field(None, ge=1)
+    sdg_numbers: list[int] = Field(..., min_length=1, max_length=17)
+    features: FinalScopeFeatures
+    objectives: list[str] = Field(default_factory=list, max_length=10)
+
+    @field_validator("sdg_numbers")
+    @classmethod
+    def _sdgs(cls, value: list[int]) -> list[int]:
+        if any(n < 1 or n > 17 for n in value):
+            raise ValueError("SDG numbers must be between 1 and 17")
+        return sorted(set(value))
+
+    @field_validator("objectives")
+    @classmethod
+    def _objectives(cls, value: list[str]) -> list[str]:
+        cleaned = [o.strip() for o in value if o.strip()]
+        if any(len(o) > 500 for o in cleaned):
+            raise ValueError("an objective can have at most 500 characters")
+        return cleaned
+
+    @model_validator(mode="after")
+    def _categories_differ(self) -> FinalScopeCreate:
+        if self.secondary_category_id == self.primary_category_id:
+            raise ValueError("secondary category must differ from the primary category")
+        return self
 
 
 # ── Response Schemas ─────────────────────────────────────────────────────────
@@ -54,6 +101,8 @@ class FinalScopeCreate(BaseModel):
 
 class ProposalResponse(BaseModel):
     """Proposal response."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     id: int
     group_id: int
@@ -69,38 +118,47 @@ class ProposalResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class DocumentResponse(BaseModel):
-    """Document response."""
+    """Uploaded document (documents table, Design 4.12)."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     id: int
-    proposal_id: int
+    group_id: int
+    proposal_id: int | None
+    type: str
+    version: int
+    format: str
     file_name: str
-    file_path: str
-    file_size: int
-    mime_type: str
-    doc_type: str
-    uploaded_by: int
+    size_bytes: int
+    created_by: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+
+class IdeaUploadResponse(BaseModel):
+    """Result of an idea file upload: the document and the extracted text length."""
+
+    document: DocumentResponse
+    extracted_words: int
+    proposal_status: str
 
 
 class FinalScopeResponse(BaseModel):
     """Final scope response."""
 
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     proposal_id: int
     primary_category_id: int
     secondary_category_id: int | None
+    sdg_numbers: list[int]
     features: dict[str, Any]
+    objectives: list[str]
+    version: int
+    is_current: bool
+    confirmed_by: int | None
     confirmed_at: datetime
     created_at: datetime
     updated_at: datetime
-
-    class Config:
-        from_attributes = True

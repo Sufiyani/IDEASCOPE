@@ -1,21 +1,25 @@
 """
 IdeaScope – Proposals router (student FYP proposals).
-Owner: Member 3 (Sarmad Arshad)
+Owner: Member 3 (Sarmad Arshad); authorization, idea upload and Final Scope by Member 1.
+
+Students see and change only their own group's proposal; admins read all of them.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.deps import get_current_user, get_db
 from app.models.user import User
 from app.schemas.proposals import (
-    DocumentResponse,
     FinalScopeCreate,
     FinalScopeResponse,
+    IdeaUploadResponse,
     ProposalCreate,
     ProposalResponse,
     ProposalUpdate,
@@ -24,93 +28,74 @@ from app.services.proposal_service import ProposalService
 
 router = APIRouter(prefix="/proposals", tags=["proposals"])
 
+DB = Annotated[Session, Depends(get_db)]
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
 
 @router.post("", response_model=ProposalResponse, status_code=status.HTTP_201_CREATED)
-async def create_proposal(
-    proposal: ProposalCreate,
-    db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
-):
-    """Create a new proposal."""
-    service = ProposalService(db)
-    return service.create_proposal(proposal, current_user.id)
+def create_proposal(proposal: ProposalCreate, db: DB, current_user: CurrentUser):
+    """Create the group's proposal (students only; one open proposal per group)."""
+    return ProposalService(db).create_proposal(proposal, current_user)
 
 
 @router.get("", response_model=list[ProposalResponse])
-async def list_proposals(
-    db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+def list_proposals(
+    db: DB,
+    current_user: CurrentUser,
     skip: int = 0,
     limit: int = 100,
     group_id: int | None = None,
+    year: int | None = None,
+    status_filter: str | None = None,
 ):
-    """List all proposals with filters."""
-    service = ProposalService(db)
-    return service.list_proposals(skip, limit, group_id)
+    """Admins: all proposals. Students: only their own group's proposals."""
+    return ProposalService(db).list_proposals(
+        current_user, skip, limit, group_id, year, status_filter
+    )
 
 
 @router.get("/{proposal_id}", response_model=ProposalResponse)
-async def get_proposal(
-    proposal_id: int,
-    db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
-):
-    """Get a specific proposal by ID."""
-    service = ProposalService(db)
-    proposal = service.get_proposal(proposal_id)
-    if not proposal:
-        raise HTTPException(status_code=404, detail="Proposal not found")
-    return proposal
+def get_proposal(proposal_id: int, db: DB, current_user: CurrentUser):
+    return ProposalService(db).get_for(proposal_id, current_user)
 
 
 @router.patch("/{proposal_id}", response_model=ProposalResponse)
-async def update_proposal(
-    proposal_id: int,
-    update_data: ProposalUpdate,
-    db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+def update_proposal(
+    proposal_id: int, update_data: ProposalUpdate, db: DB, current_user: CurrentUser
 ):
-    """Update a proposal."""
-    service = ProposalService(db)
-    updated = service.update_proposal(proposal_id, update_data)
-    if not updated:
-        raise HTTPException(status_code=404, detail="Proposal not found")
-    return updated
+    """Edit the idea (group members, while draft / analyzed / major revision)."""
+    return ProposalService(db).update_proposal(proposal_id, update_data, current_user)
 
 
 @router.post(
     "/{proposal_id}/documents",
-    response_model=DocumentResponse,
+    response_model=IdeaUploadResponse,
     status_code=status.HTTP_201_CREATED,
 )
-async def upload_document(
+def upload_idea_file(
     proposal_id: int,
     file: Annotated[UploadFile, File(...)],
-    db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
-    doc_type: str = "supplementary",
+    db: DB,
+    current_user: CurrentUser,
 ):
-    """Upload a document for a proposal."""
-    # TODO: Implement actual file storage (S3/disk)
-    # For now, return 501 Not Implemented
-    raise HTTPException(
-        status_code=501,
-        detail="File upload not yet implemented. Storage backend needed.",
+    """Upload the idea document (PDF / DOCX / TXT); its text becomes the idea text."""
+    limit = settings.max_upload_mb * 1024 * 1024
+    content = file.file.read(limit + 1)  # sync endpoint: runs in the thread pool
+    document, words, proposal_status = ProposalService(db).upload_idea_file(
+        proposal_id,
+        file.filename or "",
+        content,
+        current_user,
+        Path(settings.upload_dir),
+        settings.max_upload_mb,
     )
+    return {"document": document, "extracted_words": words, "proposal_status": proposal_status}
 
 
 @router.post("/{proposal_id}/analyze", response_model=ProposalResponse)
-async def analyze_proposal(
-    proposal_id: int,
-    db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
-):
-    """Trigger AI analysis for a proposal."""
-    service = ProposalService(db)
-    analyzed = service.trigger_analysis(proposal_id)
-    if not analyzed:
-        raise HTTPException(status_code=404, detail="Proposal not found")
-    return analyzed
+def analyze_proposal(proposal_id: int, db: DB, current_user: CurrentUser):
+    """Queue the AI analysis (group members only)."""
+    return ProposalService(db).trigger_analysis(proposal_id, current_user)
 
 
 @router.post(
@@ -118,31 +103,13 @@ async def analyze_proposal(
     response_model=FinalScopeResponse,
     status_code=status.HTTP_201_CREATED,
 )
-async def create_final_scope(
-    proposal_id: int,
-    scope_data: FinalScopeCreate,
-    db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+def confirm_final_scope(
+    proposal_id: int, scope_data: FinalScopeCreate, db: DB, current_user: CurrentUser
 ):
-    """Create final scope for a proposal after student confirmation."""
-    service = ProposalService(db)
-    final_scope = service.create_final_scope(proposal_id, scope_data)
-    if not final_scope:
-        raise HTTPException(
-            status_code=400, detail="Proposal not found or final scope already exists"
-        )
-    return final_scope
+    """Confirm (or change) the Final Scope after the Readiness Report."""
+    return ProposalService(db).confirm_final_scope(proposal_id, scope_data, current_user)
 
 
 @router.get("/{proposal_id}/final-scope", response_model=FinalScopeResponse)
-async def get_final_scope(
-    proposal_id: int,
-    db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
-):
-    """Get final scope for a proposal."""
-    service = ProposalService(db)
-    final_scope = service.get_final_scope(proposal_id)
-    if not final_scope:
-        raise HTTPException(status_code=404, detail="Final scope not found")
-    return final_scope
+def get_final_scope(proposal_id: int, db: DB, current_user: CurrentUser):
+    return ProposalService(db).get_final_scope(proposal_id, current_user)
