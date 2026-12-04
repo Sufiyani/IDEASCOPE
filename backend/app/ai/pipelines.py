@@ -22,6 +22,9 @@ NO_SIMILAR_COSINE), so a new idea does not get reasons that name unrelated proje
 
 from __future__ import annotations
 
+import os
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 
 import numpy as np
@@ -151,6 +154,37 @@ def _problem_text(problem: str, objectives: list[str]) -> str:
     return " ".join([problem, *objectives]).strip()
 
 
+def parallel_enabled() -> bool:
+    """AI_PARALLEL=0 sends Claude calls strictly one after another (old behaviour)."""
+    return os.getenv("AI_PARALLEL", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+class _Done:
+    """A finished call, shaped like a Future (used when parallel calls are off)."""
+
+    def __init__(self, fn, args):
+        try:
+            self._value, self._error = fn(*args), None
+        except Exception as error:  # noqa: BLE001 - re-raised by result()
+            self._value, self._error = None, error
+
+    def result(self):
+        if self._error is not None:
+            raise self._error
+        return self._value
+
+
+@contextmanager
+def run_together(max_workers: int = 4):
+    """run(fn, *args) starts fn at once in a thread pool (or runs it right away when
+    AI_PARALLEL is off); .result() returns its value or raises its error."""
+    if not parallel_enabled():
+        yield lambda fn, *args: _Done(fn, args)
+        return
+    with ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="ai-call") as pool:
+        yield lambda fn, *args: pool.submit(fn, *args)
+
+
 def analyze_idea(
     idea_text: str,
     form: dict[str, str] | None,
@@ -171,15 +205,36 @@ def analyze_idea(
     query = idea_search_text(profile)
     hits = kb.index.search(query, embedder.encode_one(query), TOP_K)
 
-    # F2 + F3: comparison and score for the closest projects
+    # F2-F5: the comparisons with the closest projects and the category/SDG suggestion
+    # only need the profile, not each other, so they are sent to Claude at the same time
+    # (same prompts, same inputs; results are put back in the same order as before)
+    to_compare = [
+        (rank, hit)
+        for rank, hit in enumerate(hits)
+        if rank < MAX_COMPARED and (rank == 0 or hit.cosine >= COMPARE_MIN_COSINE)
+    ]
+
+    def compare(hit):
+        project = kb.projects[hit.id]
+        return compare_with_project(
+            profile, hit.id, project.title, project.abstract, project.extraction, provider
+        )
+
+    def classify():
+        return suggest_category_sdgs(profile, student_category, student_sdgs, provider)
+
+    with run_together() as run:
+        comparing = {rank: run(compare, hit) for rank, hit in to_compare}
+        classifying = run(classify)
+        comparisons = {rank: job.result() for rank, job in comparing.items()}
+        classification, classification_usage = classifying.result()
+
     similar: list[SimilarProject] = []
     for rank, hit in enumerate(hits):
         project = kb.projects[hit.id]
         comparison = score = None
-        if rank < MAX_COMPARED and (rank == 0 or hit.cosine >= COMPARE_MIN_COSINE):
-            comparison, u = compare_with_project(
-                profile, hit.id, project.title, project.abstract, project.extraction, provider
-            )
+        if rank in comparisons:
+            comparison, u = comparisons[rank]
             if u:
                 usage.append(u)
             score = score_project(
@@ -205,9 +260,7 @@ def analyze_idea(
         )
     overall = score_idea([s.score for s in similar if s.score])
 
-    # F4 + F5: category, SDGs and quota warnings
-    classification, u = suggest_category_sdgs(profile, student_category, student_sdgs, provider)
-    usage.append(u)
+    usage.append(classification_usage)
     warnings: list[QuotaWarning] = []
     if quota:
         warnings = quota_warnings(
