@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.routers import (
     abstracts,
     auth,
+    documents,
     groups,
     health,
     jobs,
@@ -51,3 +52,4 @@ app.include_router(settings_router.router)
 
 # Member 1 routers
 app.include_router(reports.router)
+app.include_router(documents.router)

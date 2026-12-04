@@ -259,6 +259,30 @@ class ProposalService:
         self.db.refresh(document)
         return document, len(text.split()), proposal.status
 
+    def list_documents(self, proposal_id: int, user) -> list[Document]:
+        proposal = self.get_for(proposal_id, user)
+        return list(
+            self.db.scalars(
+                select(Document)
+                .where(Document.proposal_id == proposal.id)
+                .order_by(Document.version.desc(), Document.id)
+            )
+        )
+
+    def document_file(self, document_id: int, user, upload_dir: Path) -> tuple[Path, Document]:
+        """The file on disk of a document the user may see (group member or admin).
+
+        Only paths inside the upload folder are served."""
+        document = self.db.get(Document, document_id)
+        if document is None or document.proposal_id is None:
+            raise HTTPException(status_code=404, detail="document_not_found")
+        self.get_for(document.proposal_id, user)  # 404 for other groups
+        path = Path(document.file_path).resolve()
+        root = upload_dir.resolve()
+        if root not in path.parents or not path.is_file():
+            raise HTTPException(status_code=404, detail="file_missing")
+        return path, document
+
     # ── Final Scope ──────────────────────────────────────────────────────────
 
     def confirm_final_scope(self, proposal_id: int, data: FinalScopeCreate, user) -> dict:

@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.core.deps import get_current_user, get_db
 from app.models.user import User
 from app.schemas.proposals import (
+    DocumentResponse,
     FinalScopeCreate,
     FinalScopeResponse,
     IdeaUploadResponse,
@@ -90,6 +91,13 @@ def upload_idea_file(
         settings.max_upload_mb,
     )
     return {"document": document, "extracted_words": words, "proposal_status": proposal_status}
+
+
+@router.get("/{proposal_id}/documents", response_model=list[DocumentResponse])
+def list_documents(proposal_id: int, db: DB, current_user: CurrentUser):
+    """Files of a proposal: idea files and every generated proposal version (DOCX, PDF).
+    Group members and admins; newest first."""
+    return ProposalService(db).list_documents(proposal_id, current_user)
 
 
 @router.post("/{proposal_id}/analyze", response_model=ProposalResponse)
