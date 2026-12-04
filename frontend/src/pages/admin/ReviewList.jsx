@@ -1,7 +1,6 @@
-// Admin: every group's proposal with its stage. Opening one shows the AI review panel
-// (recommendation, similar ideas in the batch, quota, defense questions). Recording the
-// committee decision comes with the Final part.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+// Admin: the review queue. Submitted proposals first (oldest submission first), with
+// what is needed to pick one: score, band, category, SDGs and the AI recommendation.
+import { useCallback, useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
   Alert,
@@ -11,168 +10,145 @@ import {
   Chip,
   LinearProgress,
   Link,
-  MenuItem,
+  Tab,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
+  Tabs,
   Typography,
 } from '@mui/material';
-import { listAllProposals } from '../../api/proposals';
-import { listGroups } from '../../api/groups';
+import { getReviewQueue } from '../../api/review';
 import { PageHeader } from '../../components/FormFields';
+import { DECISIONS, RECOMMENDATIONS, when } from '../../components/proposal/decision';
 
-const STAGES = {
-  draft: ['Idea draft', 'default'],
-  analyzing: ['Analysing', 'info'],
-  analyzed: ['Report ready', 'info'],
-  scope_confirmed: ['Final Scope confirmed', 'primary'],
-  generating: ['Generating', 'info'],
-  generated: ['Proposal generated', 'primary'],
-  submitted: ['Submitted', 'warning'],
-  accepted: ['Accepted', 'success'],
-  accepted_with_modifications: ['Accepted with modifications', 'success'],
-  major_revision: ['Major revision', 'warning'],
-  disapproved: ['Disapproved', 'error'],
-};
+const BAND = { safe: 'success', warning: 'warning', high_risk: 'error' };
+const TABS = [
+  ['submitted', 'Waiting for decision'],
+  ['', 'All reviewed'],
+];
 
 export default function ReviewList() {
-  const [proposals, setProposals] = useState([]);
-  const [groups, setGroups] = useState({});
-  const [stage, setStage] = useState('');
-  const [q, setQ] = useState('');
+  const [tab, setTab] = useState('submitted');
+  const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [list, g] = await Promise.all([
-        listAllProposals({ limit: 200, ...(stage ? { status_filter: stage } : {}) }),
-        listGroups({ page_size: 100 }),
-      ]);
-      setProposals(list);
-      setGroups(Object.fromEntries(g.items.map((x) => [x.id, x])));
+      setRows(await getReviewQueue(tab ? { status_filter: tab } : {}));
       setError('');
     } catch {
-      setError('The proposals could not be loaded.');
+      setError('The review queue could not be loaded.');
     } finally {
       setLoading(false);
     }
-  }, [stage]);
+  }, [tab]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const shown = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    if (!term) return proposals;
-    return proposals.filter(
-      (p) =>
-        p.title.toLowerCase().includes(term) ||
-        (groups[p.group_id]?.name || '').toLowerCase().includes(term),
-    );
-  }, [proposals, groups, q]);
-
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       <PageHeader
         title="Review"
-        subtitle="Every group's proposal. Open one for the AI review panel."
+        subtitle="Submitted proposals. Open one to see the proposal, the AI review and to record the committee decision."
       />
       {error && <Alert severity="error">{error}</Alert>}
       <Card>
-        <CardContent sx={{ display: 'grid', gap: 2 }}>
-          <Box
-            sx={{
-              display: 'grid',
-              gap: 2,
-              gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '240px minmax(0, 1fr)' },
-            }}
-          >
-            <TextField
-              select
-              size="small"
-              label="Stage"
-              value={stage}
-              onChange={(e) => setStage(e.target.value)}
-            >
-              <MenuItem value="">All stages</MenuItem>
-              {Object.entries(STAGES).map(([key, [label]]) => (
-                <MenuItem key={key} value={key}>
-                  {label}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              size="small"
-              placeholder="Search title or group"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </Box>
+        <CardContent sx={{ display: 'grid', gap: 1 }}>
+          <Tabs value={tab} onChange={(_, v) => setTab(v)}>
+            {TABS.map(([value, label]) => (
+              <Tab key={value || 'all'} value={value} label={label} />
+            ))}
+          </Tabs>
           {loading && <LinearProgress />}
-          <TableContainer>
+          <TableContainer sx={{ overflowX: 'auto' }}>
             <Table size="small">
               <TableHead>
                 <TableRow>
                   <TableCell>Proposal</TableCell>
                   <TableCell>Group</TableCell>
-                  <TableCell>Year</TableCell>
-                  <TableCell>Stage</TableCell>
-                  <TableCell>Updated</TableCell>
+                  <TableCell>Similarity</TableCell>
+                  <TableCell>Category / SDGs</TableCell>
+                  <TableCell>AI recommends</TableCell>
+                  <TableCell>{tab ? 'Submitted' : 'Decision'}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {shown.map((p) => {
-                  const [label, color] = STAGES[p.status] || [p.status, 'default'];
-                  const g = groups[p.group_id];
+                {rows.map((r) => {
+                  const d = DECISIONS[r.status];
                   return (
-                    <TableRow key={p.id} hover>
+                    <TableRow key={r.proposal_id} hover>
                       <TableCell>
-                        {['draft', 'analyzing'].includes(p.status) ? (
-                          p.title
-                        ) : (
-                          <Link
-                            component={RouterLink}
-                            to={`/admin/review/${p.id}`}
-                            underline="hover"
-                          >
-                            {p.title}
-                          </Link>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {g ? g.name : `#${p.group_id}`}
-                        {g && (
+                        <Link
+                          component={RouterLink}
+                          to={`/admin/review/${r.proposal_id}`}
+                          underline="hover"
+                        >
+                          {r.title}
+                        </Link>
+                        {r.submitted_version && (
                           <Typography
                             variant="caption"
                             color="text.secondary"
                             sx={{ display: 'block' }}
                           >
-                            {g.member_count ?? g.members?.length ?? ''} member(s)
+                            version {r.submitted_version}
                           </Typography>
                         )}
                       </TableCell>
-                      <TableCell>{p.year}</TableCell>
-                      <TableCell>
-                        <Chip size="small" color={color} variant="outlined" label={label} />
-                      </TableCell>
+                      <TableCell>{r.group_name}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        {new Date(p.updated_at).toLocaleDateString()}
+                        {r.band ? (
+                          <Chip
+                            size="small"
+                            variant="outlined"
+                            color={BAND[r.band] || 'default'}
+                            label={`${Math.round(r.score)} · ${r.band.replace('_', ' ')}`}
+                          />
+                        ) : (
+                          '—'
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {r.primary_category || '—'}
+                        {r.sdgs?.length > 0 && (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: 'block' }}
+                          >
+                            SDG {r.sdgs.join(', ')}
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell>{RECOMMENDATIONS[r.recommendation] || '—'}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {r.status === 'submitted' ? (
+                          when(r.submitted_at)
+                        ) : (
+                          <Chip
+                            size="small"
+                            color={d?.color || 'default'}
+                            label={d?.label || r.status}
+                          />
+                        )}
                       </TableCell>
                     </TableRow>
                   );
                 })}
-                {!loading && shown.length === 0 && (
+                {!loading && rows.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={6}>
                       <Typography color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
-                        No proposals yet.
+                        {tab
+                          ? 'No proposal is waiting for a decision.'
+                          : 'No reviewed proposals yet.'}
                       </Typography>
                     </TableCell>
                   </TableRow>

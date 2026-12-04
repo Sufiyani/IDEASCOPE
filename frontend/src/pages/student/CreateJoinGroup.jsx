@@ -135,7 +135,7 @@ export default function CreateJoinGroup() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                inputProps={{ maxLength: 80 }}
+                slotProps={{ htmlInput: { maxLength: 80 } }}
               />
               <Button type="submit" variant="contained" disabled={busy || !name.trim()}>
                 Create group

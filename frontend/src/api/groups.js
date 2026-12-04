@@ -14,3 +14,5 @@ export const removeMember = (groupId, userId) =>
 
 /** Admin: all groups, { items, total }. */
 export const listGroups = (params) => data(client.get('/groups', { params }));
+/** One group with its members (members of the group and admins). */
+export const getGroup = (id) => data(client.get(`/groups/${id}`));

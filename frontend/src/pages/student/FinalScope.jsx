@@ -246,7 +246,7 @@ export default function FinalScope() {
                 error={
                   Boolean(f.title.trim()) && titles.indexOf(f.title.trim().toLowerCase()) !== i
                 }
-                inputProps={{ maxLength: 200 }}
+                slotProps={{ htmlInput: { maxLength: 200 } }}
               />
               <Tooltip title="Remove">
                 <IconButton onClick={() => setFeatures(features.filter((_, j) => j !== i))}>
@@ -260,7 +260,7 @@ export default function FinalScope() {
                 onChange={(e) => setFeature(i, 'description', e.target.value)}
                 multiline
                 sx={{ gridColumn: '1 / 2' }}
-                inputProps={{ maxLength: 2000 }}
+                slotProps={{ htmlInput: { maxLength: 2000 } }}
               />
               <Chip
                 size="small"
@@ -359,13 +359,13 @@ export default function FinalScope() {
                 {levelChip(sdgRow(n))}
               </li>
             )}
-            renderTags={(value, getTagProps) =>
+            renderValue={(value, getItemProps) =>
               value.map((n, i) => (
                 <Chip
                   size="small"
                   label={`SDG ${n}`}
                   color={LEVEL[sdgRow(n)?.level]?.color || 'default'}
-                  {...getTagProps({ index: i })}
+                  {...getItemProps({ index: i })}
                   key={n}
                 />
               ))

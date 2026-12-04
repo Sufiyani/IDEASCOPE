@@ -1,11 +1,14 @@
 // All pages and their addresses. Pages after login sit inside the dashboard frame;
 // /admin/* pages are only for admins, the others for students (home works for both).
+import { useCallback, useState } from 'react';
 import { createBrowserRouter, Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box, Button, CircularProgress } from '@mui/material';
 import ProtectedRoute from '../auth/ProtectedRoute';
 import RoleGuard from '../auth/RoleGuard';
 import { useAuth } from '../auth/AuthContext';
 import useMyProposal from '../hooks/useMyProposal';
+import { getProposal } from '../api/proposals';
+import SubmitPanel from '../components/proposal/SubmitPanel';
 import DashboardFrame from '../pages/layout/DashboardFrame';
 import Login from '../pages/auth/Login';
 import ChangePassword from '../pages/auth/ChangePassword';
@@ -14,12 +17,12 @@ import AdminHome from '../pages/admin/AdminHome';
 import ReadinessReport from '../pages/student/ReadinessReport';
 import Suggestions from '../pages/student/Suggestions';
 import GenerateProposal from '../pages/student/GenerateProposal';
-import ReviewAIPanel from '../pages/admin/ReviewAIPanel';
 import UserManagement from '../pages/admin/UserManagement';
 import PastProjects from '../pages/admin/PastProjects';
 import PastProjectDetail from '../pages/admin/PastProjectDetail';
 import ExcelUpload from '../pages/admin/ExcelUpload';
 import ReviewList from '../pages/admin/ReviewList';
+import ReviewPage from '../pages/admin/ReviewPage';
 import Quotas from '../pages/admin/Quotas';
 import Settings from '../pages/admin/Settings';
 import CreateJoinGroup from '../pages/student/CreateJoinGroup';
@@ -89,21 +92,26 @@ function SuggestionsPage() {
   );
 }
 
-function ProposalPage() {
+/** Keeps the proposal fresh: generation and submit change its status. */
+function LiveProposal({ initial }) {
+  const [proposal, setProposal] = useState(initial);
+  const refresh = useCallback(() => {
+    getProposal(initial.id)
+      .then(setProposal)
+      .catch(() => {});
+  }, [initial.id]);
   return (
-    <WithMyProposal>
-      {(p) => <GenerateProposal proposalId={p.id} proposalStatus={p.status} />}
-    </WithMyProposal>
+    <GenerateProposal
+      proposalId={proposal.id}
+      proposalStatus={proposal.status}
+      onGenerated={refresh}
+      footer={<SubmitPanel proposal={proposal} onSubmitted={setProposal} />}
+    />
   );
 }
 
-function ReviewAIPage() {
-  const { proposalId } = useParams();
-  return (
-    <Box sx={{ display: 'grid', gap: 2 }}>
-      <ReviewAIPanel proposalId={Number(proposalId)} />
-    </Box>
-  );
+function ProposalPage() {
+  return <WithMyProposal>{(p) => <LiveProposal initial={p} />}</WithMyProposal>;
 }
 
 const router = createBrowserRouter([
@@ -136,7 +144,7 @@ const router = createBrowserRouter([
               { path: 'projects/:projectId', element: <PastProjectDetail /> },
               { path: 'import', element: <ExcelUpload /> },
               { path: 'review', element: <ReviewList /> },
-              { path: 'review/:proposalId', element: <ReviewAIPage /> },
+              { path: 'review/:proposalId', element: <ReviewPage /> },
               { path: 'quotas', element: <Quotas /> },
               { path: 'settings', element: <Settings /> },
               { path: 'users', element: <UserManagement /> },

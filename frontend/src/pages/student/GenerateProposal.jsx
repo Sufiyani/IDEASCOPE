@@ -34,6 +34,14 @@ import { formatDate } from '../../components/report/labels';
 
 const CAN_GENERATE = ['scope_confirmed', 'generated', 'major_revision'];
 const POLL_MS = 2000;
+// why generating is not possible right now (other stages: the Final Scope is missing)
+const LOCKED_TEXT = {
+  submitted: 'The proposal is submitted. It stays locked until the committee decides.',
+  accepted: 'The committee accepted the proposal.',
+  accepted_with_modifications:
+    'The committee accepted the proposal with modifications (see below).',
+  disapproved: 'The committee did not approve this proposal (see below).',
+};
 const START_ERRORS = {
   final_scope_not_confirmed: 'Confirm your Final Scope first. The proposal is written from it.',
   generation_running: 'A proposal is already being generated. It appears below when it is ready.',
@@ -61,7 +69,7 @@ function groupVersions(docs) {
   return [...byVersion.values()].sort((a, b) => b.version - a.version);
 }
 
-export default function GenerateProposal({ proposalId, proposalStatus }) {
+export default function GenerateProposal({ proposalId, proposalStatus, onGenerated, footer }) {
   const [versions, setVersions] = useState([]);
   const [job, setJob] = useState(null); // { id, status, result, error }
   const [message, setMessage] = useState(null); // { severity, text }
@@ -84,6 +92,7 @@ export default function GenerateProposal({ proposalId, proposalStatus }) {
           setJob(j);
           if (j.status === 'done') {
             loadVersions();
+            onGenerated?.();
             const notes = j.result?.notes || [];
             setMessage({
               severity: notes.length ? 'warning' : 'success',
@@ -104,7 +113,7 @@ export default function GenerateProposal({ proposalId, proposalStatus }) {
           timer.current = setTimeout(() => follow(jobId), POLL_MS * 2);
         });
     },
-    [loadVersions],
+    [loadVersions, onGenerated],
   );
 
   const generate = () => {
@@ -163,7 +172,8 @@ export default function GenerateProposal({ proposalId, proposalStatus }) {
           </Box>
           {!allowed && !running && (
             <Alert severity="info">
-              Confirm your Final Scope first. Then you can generate the proposal here.
+              {LOCKED_TEXT[proposalStatus] ||
+                'Confirm your Final Scope first. Then you can generate the proposal here.'}
             </Alert>
           )}
           {running && (
@@ -259,6 +269,7 @@ export default function GenerateProposal({ proposalId, proposalStatus }) {
           </Typography>
         </CardContent>
       </Card>
+      {footer}
     </Stack>
   );
 }
