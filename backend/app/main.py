@@ -17,6 +17,7 @@ from app.routers import (
     proposals,
     quotas,
     reports,
+    review,
     users,
 )
 from app.routers import settings as settings_router
@@ -53,3 +54,4 @@ app.include_router(settings_router.router)
 # Member 1 routers
 app.include_router(reports.router)
 app.include_router(documents.router)
+app.include_router(review.router)

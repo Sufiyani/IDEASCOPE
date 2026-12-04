@@ -16,6 +16,7 @@ from app.models.audit_log import AuditLog  # noqa: F401
 from app.models.category import Category  # noqa: F401
 
 # ── Member 3 models ──────────────────────────────────────────────────────────
+from app.models.decision import Decision  # noqa: F401
 from app.models.document import Document  # noqa: F401
 from app.models.final_scope import FinalScope  # noqa: F401
 from app.models.final_scope_sdg import final_scope_sdgs  # noqa: F401
