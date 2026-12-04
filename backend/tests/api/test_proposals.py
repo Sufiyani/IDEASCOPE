@@ -331,3 +331,89 @@ def test_generation_reads_the_saved_scope(client, db, proposal, student_token):
     assert features[1].distinctive is True  # accepted suggestion
     assert scope_objectives(scope.objectives) == ["Detect caries from X-rays"]
     assert sorted(s.number for s in scope.sdgs) == [3, 9]
+
+
+# ── documents: list and download (generated proposals, idea files) ──────────
+
+
+def add_generated(db, proposal_id, group_id, user_id, folder, version=1):
+    rows = []
+    for fmt in ("docx", "pdf"):
+        path = (
+            folder / "proposals" / str(proposal_id) / f"v{version}" / f"Dental_AI_v{version}.{fmt}"
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(f"{fmt} content v{version}".encode())
+        doc = Document(
+            group_id=group_id,
+            proposal_id=proposal_id,
+            type="proposal",
+            version=version,
+            format=fmt,
+            file_path=str(path),
+            file_name=path.name,
+            size_bytes=path.stat().st_size,
+            created_by=user_id,
+        )
+        db.add(doc)
+        rows.append(doc)
+    db.commit()
+    return rows
+
+
+def test_members_list_and_download_generated_versions(
+    client, db, proposal, student_user, student_token, admin_token, uploads
+):
+    add_generated(db, proposal["id"], proposal["group_id"], student_user.id, uploads, 1)
+    add_generated(db, proposal["id"], proposal["group_id"], student_user.id, uploads, 2)
+    r = client.get(f"/proposals/{proposal['id']}/documents", headers=auth(student_token))
+    assert r.status_code == 200
+    docs = r.json()
+    assert [(d["version"], d["format"]) for d in docs][:2] == [(2, "docx"), (2, "pdf")]
+    assert all("file_path" not in d for d in docs)
+
+    pdf = next(d for d in docs if d["version"] == 2 and d["format"] == "pdf")
+    r = client.get(f"/documents/{pdf['id']}/download", headers=auth(student_token))
+    assert r.status_code == 200 and r.content == b"pdf content v2"
+    assert r.headers["content-type"] == "application/pdf"
+    assert "Dental_AI_v2.pdf" in r.headers["content-disposition"]
+    assert (
+        client.get(f"/documents/{pdf['id']}/download", headers=auth(admin_token)).status_code == 200
+    )
+
+
+def test_other_groups_cannot_list_or_download(client, db, proposal, student_user, uploads):
+    docs = add_generated(db, proposal["id"], proposal["group_id"], student_user.id, uploads)
+    _, other_token = other_student(client, db)
+    h = auth(other_token)
+    assert client.get(f"/proposals/{proposal['id']}/documents", headers=h).status_code == 404
+    assert client.get(f"/documents/{docs[0].id}/download", headers=h).status_code == 404
+    assert client.get("/documents/99999/download", headers=h).status_code == 404
+
+
+def test_only_files_inside_the_upload_folder_are_served(
+    client, db, proposal, student_user, student_token, uploads, tmp_path_factory
+):
+    outside = tmp_path_factory.mktemp("elsewhere") / "secret.txt"
+    outside.write_text("not for download")
+    doc = Document(
+        group_id=proposal["group_id"],
+        proposal_id=proposal["id"],
+        type="proposal",
+        version=1,
+        format="txt",
+        file_path=str(outside),
+        file_name="secret.txt",
+        size_bytes=10,
+        created_by=student_user.id,
+    )
+    db.add(doc)
+    db.commit()
+    r = client.get(f"/documents/{doc.id}/download", headers=auth(student_token))
+    assert r.status_code == 404 and r.json()["detail"] == "file_missing"
+
+
+def test_uploaded_idea_file_is_listed(client, proposal, student_token, uploads):
+    upload(client, proposal["id"], student_token)
+    docs = client.get(f"/proposals/{proposal['id']}/documents", headers=auth(student_token)).json()
+    assert [d["type"] for d in docs] == ["idea_file"]
