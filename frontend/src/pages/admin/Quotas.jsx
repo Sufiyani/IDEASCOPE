@@ -64,7 +64,9 @@ function QuotaTable({ title, rows, idKey, label, limits, setLimit }) {
                         value={limits[r[idKey]] ?? ''}
                         onChange={(e) => setLimit(r[idKey], e.target.value)}
                         placeholder="—"
-                        inputProps={{ min: 0, max: 500, style: { textAlign: 'right' } }}
+                        slotProps={{
+                          htmlInput: { min: 0, max: 500, style: { textAlign: 'right' } },
+                        }}
                         sx={{ width: 90 }}
                       />
                     </TableCell>

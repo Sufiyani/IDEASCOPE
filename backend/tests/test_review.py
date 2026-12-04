@@ -50,3 +50,17 @@ def test_the_most_serious_reason_comes_first_and_never_disapproved():
     assert rec.label == "major_revision"
     assert rec.reasons[0].startswith("Very similar") and rec.reasons[1].startswith("SDG quota")
     assert rec.to_dict()["text"] == "Major Revision"
+
+
+def test_many_same_batch_duplicates_make_one_short_reason():
+    dups = [SameBatchMatch(i, f"Idea {i}", f"Team {i}", "generated", 0.95) for i in range(5)]
+    sims = [
+        SameBatchMatch(10 + i, f"Near {i}", f"Team {10 + i}", "analyzed", 0.74) for i in range(4)
+    ]
+    rec = recommend(20, "safe", None, True, [], dups + sims)
+    dup_reasons = [r for r in rec.reasons if "Possible duplicate" in r]
+    assert len(dup_reasons) == 1
+    assert "5 other proposals" in dup_reasons[0] and "and 2 more" in dup_reasons[0]
+    assert "Idea 3" not in dup_reasons[0]  # only the first three are named
+    assert sum("Similar idea in this batch" in n for n in rec.notes) == 3
+    assert "1 more similar ideas in this batch." in rec.notes

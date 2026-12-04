@@ -63,6 +63,8 @@ class Proposal(Base):
 
     # Timestamps
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # the generated version the group submitted to the committee
+    submitted_version: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     created_by: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )

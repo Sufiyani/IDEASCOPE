@@ -25,6 +25,8 @@ SAME_BATCH_SIMILAR = 0.70  # listed for the admin; the student only sees "a simi
 SAME_BATCH_DUPLICATE = 0.85  # possible duplicate: the committee should compare both groups
 
 LABELS = {0: "accept", 1: "accept_with_modifications", 2: "major_revision"}
+MAX_NAMED = 3  # same-batch ideas named in the recommendation; the rest are counted
+
 LABEL_TEXT = {
     "accept": "Accept",
     "accept_with_modifications": "Accept with Modifications",
@@ -105,20 +107,28 @@ def recommend(
         else:
             notes.append(w.message)
 
-    for m in same_batch:
-        line = f"'{m.title}' (group {m.group_name}, status {m.status}, cosine {m.cosine:.2f})"
-        if m.possible_duplicate:
-            issues.append(
-                (
-                    1,
-                    (
-                        f"Possible duplicate of another proposal in this batch: {line}. "
-                        "The committee should compare both proposals."
-                    ),
-                )
-            )
-        else:
-            notes.append(f"Similar idea in this batch: {line}.")
+    # same-batch ideas: the closest few by name, the rest counted (the full list is in the
+    # "Similar ideas in this batch" table of the review page)
+    duplicates = [m for m in same_batch if m.possible_duplicate]
+    similar = [m for m in same_batch if not m.possible_duplicate]
+
+    def line(m) -> str:
+        return f"'{m.title}' (group {m.group_name}, status {m.status}, cosine {m.cosine:.2f})"
+
+    if duplicates:
+        named = "; ".join(line(m) for m in duplicates[:MAX_NAMED])
+        more = len(duplicates) - MAX_NAMED
+        extra = f" and {more} more" if more > 0 else ""
+        word = "proposal" if len(duplicates) == 1 else "proposals"
+        text = (
+            f"Possible duplicate of {len(duplicates)} other {word} in this batch: "
+            f"{named}{extra}. The committee should compare them."
+        )
+        issues.append((1, text))
+    for m in similar[:MAX_NAMED]:
+        notes.append(f"Similar idea in this batch: {line(m)}.")
+    if len(similar) > MAX_NAMED:
+        notes.append(f"{len(similar) - MAX_NAMED} more similar ideas in this batch.")
 
     if not issues:
         if no_similar_project:

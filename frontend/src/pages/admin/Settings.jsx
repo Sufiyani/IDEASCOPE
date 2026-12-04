@@ -129,7 +129,7 @@ export default function Settings() {
               value={values[n.key] ?? ''}
               error={bad.includes(n)}
               onChange={(e) => setValues({ ...values, [n.key]: e.target.value })}
-              inputProps={{ min: n.min, max: n.max }}
+              slotProps={{ htmlInput: { min: n.min, max: n.max } }}
             />
           ))}
         </CardContent>
@@ -171,7 +171,7 @@ export default function Settings() {
                     milestones.map((x, j) => (j === i ? { ...x, week: e.target.value } : x)),
                   )
                 }
-                inputProps={{ min: 1, max: 52 }}
+                slotProps={{ htmlInput: { min: 1, max: 52 } }}
               />
               <Tooltip title="Remove">
                 <IconButton onClick={() => setMilestones(milestones.filter((_, j) => j !== i))}>

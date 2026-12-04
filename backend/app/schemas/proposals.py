@@ -114,6 +114,7 @@ class ProposalResponse(BaseModel):
     idea_text: str | None
     status: str
     submitted_at: datetime | None
+    submitted_version: int | None = None
     created_by: int
     created_at: datetime
     updated_at: datetime

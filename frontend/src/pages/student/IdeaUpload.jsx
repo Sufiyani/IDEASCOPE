@@ -299,7 +299,7 @@ export default function IdeaUpload() {
             value={form.title}
             onChange={set('title')}
             disabled={!editable}
-            inputProps={{ maxLength: 200 }}
+            slotProps={{ htmlInput: { maxLength: 200 } }}
           />
           <Box>
             <Typography variant="body2" color="text.secondary">
@@ -418,9 +418,9 @@ export default function IdeaUpload() {
               }}
               disabled={!editable}
               getOptionLabel={(n) => `SDG ${n}: ${sdgName(n)}`}
-              renderTags={(value, getTagProps) =>
+              renderValue={(value, getItemProps) =>
                 value.map((n, i) => (
-                  <Chip size="small" label={`SDG ${n}`} {...getTagProps({ index: i })} key={n} />
+                  <Chip size="small" label={`SDG ${n}`} {...getItemProps({ index: i })} key={n} />
                 ))
               }
               renderInput={(params) => (

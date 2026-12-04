@@ -22,3 +22,8 @@ export function uploadIdeaFile(id, file) {
 
 /** Admin: every proposal, filtered (year, status_filter, group_id). */
 export const listAllProposals = (params) => data(client.get('/proposals', { params }));
+
+/** Submit the newest generated version to the committee. */
+export const submitProposal = (id) => data(client.post(`/proposals/${id}/submit`));
+/** The committee's current decision, or rejects with 404 'no_decision'. */
+export const getDecision = (id) => data(client.get(`/proposals/${id}/decision`));
