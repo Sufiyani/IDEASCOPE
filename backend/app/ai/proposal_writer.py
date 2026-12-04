@@ -371,19 +371,24 @@ class WrittenProposal:
     notes: list[str] = field(default_factory=list)  # what code corrected, for the logs
 
 
-def write_proposal(
-    data: ProposalInput, provider: LLMProvider
-) -> tuple[WrittenProposal, list[LLMUsage]]:
+def write_sections(data: ProposalInput, provider: LLMProvider) -> tuple[ProposalSections, LLMUsage]:
+    """Step 1: every text section of the proposal (the long call)."""
     if not data.features:
         raise ValueError("the Final Scope has no features")
-    sections, u1 = provider.complete_json(
+    return provider.complete_json(
         task="proposal_sections",
         system=(PROMPTS / "proposal_sections.md").read_text(encoding="utf-8"),
         user=build_sections_message(data),
         output_model=ProposalSections,
         effort="high",
     )
-    plan, u2 = provider.complete_json(
+
+
+def write_plan(
+    data: ProposalInput, sections: ProposalSections, provider: LLMProvider
+) -> tuple[ProjectPlan, LLMUsage]:
+    """Step 2: tasks, owners and weeks (needs the sections)."""
+    return provider.complete_json(
         task="project_plan",
         system=(PROMPTS / "project_plan.md").read_text(encoding="utf-8"),
         user=build_plan_message(data, sections),
@@ -391,6 +396,19 @@ def write_proposal(
         effort="medium",
     )
 
+
+@dataclass
+class SectionParts:
+    """What the diagrams, the defense questions and the final document all take from
+    the written sections (computed once, so every user sees exactly the same text)."""
+
+    texts: dict[str, list[str]]
+    features: list[Feature]
+    tools: list[Tool]
+    notes: list[str]
+
+
+def section_parts(data: ProposalInput, sections: ProposalSections) -> SectionParts:
     notes = []
     references = [s.reference for s in data.similar]
     texts = {}
@@ -401,19 +419,32 @@ def write_proposal(
             notes.append(f"{name}: removed citation(s) {removed} with no reference")
     features = merge_features(data.features, sections.feature_descriptions)
     notes += [f"feature '{f.title}' has no description" for f in features if not f.description]
-    written = WrittenProposal(
-        background=texts["background"],
-        literature=texts["literature"],
-        problem=texts["problem"],
-        features=features,
-        tools=[Tool(t.kind, t.name, t.purpose, t.how_to_get) for t in sections.tools],
-        methodology=texts["methodology"],
+    tools = [Tool(t.kind, t.name, t.purpose, t.how_to_get) for t in sections.tools]
+    return SectionParts(texts, features, tools, notes)
+
+
+def build_written(data: ProposalInput, parts: SectionParts, plan: ProjectPlan) -> WrittenProposal:
+    return WrittenProposal(
+        background=parts.texts["background"],
+        literature=parts.texts["literature"],
+        problem=parts.texts["problem"],
+        features=parts.features,
+        tools=parts.tools,
+        methodology=parts.texts["methodology"],
         planning_intro=plan.planning_intro.strip(),
         schedule=clean_plan(plan, data.members, data.milestones),
-        references=references,
-        notes=notes,
+        references=[s.reference for s in data.similar],
+        notes=parts.notes,
     )
-    return written, [u1, u2]
+
+
+def write_proposal(
+    data: ProposalInput, provider: LLMProvider
+) -> tuple[WrittenProposal, list[LLMUsage]]:
+    """Sections, then the plan, one after the other (kept for the evaluation scripts)."""
+    sections, u1 = write_sections(data, provider)
+    plan, u2 = write_plan(data, sections, provider)
+    return build_written(data, section_parts(data, sections), plan), [u1, u2]
 
 
 def check_written(w: WrittenProposal) -> list[str]:

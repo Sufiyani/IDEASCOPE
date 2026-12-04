@@ -183,3 +183,55 @@ def test_generate_endpoint_rejects_other_groups(client, db, student_user):
     other = _login(client, "2023f-bse-098")["access_token"]
     r = client.post(f"/proposals/{proposal.id}/generate", headers=auth(other))
     assert r.status_code == 403
+
+
+# ── plan, diagrams and defense questions run together (Member 1) ────────────
+
+
+class RecordingMock(MockProvider):
+    def __init__(self, delay=0.0):
+        import threading
+
+        self.calls, self.delay, self.active, self.peak = [], delay, 0, 0
+        self.lock = threading.Lock()
+
+    def complete_json(self, task, system, user, output_model, effort="medium"):
+        import time
+
+        with self.lock:
+            self.calls.append((task, user))
+            self.active += 1
+            self.peak = max(self.peak, self.active)
+        try:
+            if self.delay and task in ("project_plan", "proposal_diagrams", "defense_questions"):
+                time.sleep(self.delay)
+            return super().complete_json(task, system, user, output_model, effort)
+        finally:
+            with self.lock:
+                self.active -= 1
+
+
+def test_parallel_generation_asks_the_same_questions(db, student_user, tmp_path, monkeypatch):
+    proposal, _ = analysed_proposal(db, student_user)
+    confirm_scope(db, proposal)
+
+    runs = {}
+    for parallel in (False, True):
+        monkeypatch.setenv("AI_PARALLEL", "1" if parallel else "0")
+        provider = RecordingMock(delay=0.3)
+        docs, notes = generation.generate_proposal(
+            db, proposal, provider, student_user.id, upload_dir=tmp_path / str(parallel)
+        )
+        db.commit()
+        analysis = db.scalar(
+            select(generation.Analysis).where(generation.Analysis.proposal_id == proposal.id)
+        )
+        runs[parallel] = (provider, [d.format for d in docs], notes, analysis.defense_questions)
+
+    seq, par = runs[False], runs[True]
+    assert sorted(seq[0].calls) == sorted(par[0].calls)  # same prompts and inputs
+    assert seq[1] == par[1] == ["docx", "pdf"]
+    assert seq[2] == par[2]  # same notes
+    assert seq[3] and seq[3] == par[3]  # defense questions saved, identical
+    assert seq[0].peak == 1 and par[0].peak == 3  # plan + diagrams + defense together
+    assert par[0].calls[0][0] == "proposal_sections"  # sections first

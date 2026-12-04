@@ -32,13 +32,16 @@ from app.ai.defense import DefenseInput, suggest_defense_questions
 from app.ai.diagrams import make_diagrams
 from app.ai.extraction import IdeaProfile
 from app.ai.jobs import _record_usage, _stop_retries
-from app.ai.pipelines import NO_SIMILAR_COSINE
+from app.ai.pipelines import NO_SIMILAR_COSINE, run_together
 from app.ai.proposal_writer import (
     ProposalInput,
     ScopeFeature,
     SimilarProjectRef,
+    build_written,
     check_written,
-    write_proposal,
+    section_parts,
+    write_plan,
+    write_sections,
 )
 from app.ai.providers.base import LLMError, LLMProvider
 from app.ai.providers.factory import get_provider
@@ -276,12 +279,31 @@ def generate_proposal(
         shutil.rmtree(folder)  # left over from a crashed run of the same version
     folder.mkdir(parents=True)
 
-    written, usage = write_proposal(data, provider)
+    # 1. the text sections (the long call); everything below needs them
+    sections, sections_usage = write_sections(data, provider)
+    parts = section_parts(data, sections)
+    defense_request = _defense_request(db, proposal, analysis, data, parts)
+
+    # 2. plan, diagrams and defense questions only need the sections, not each other:
+    #    they are sent to Claude at the same time (same prompts and inputs as before)
+    with run_together(max_workers=3) as run:
+        planning = run(write_plan, data, sections, provider)
+        drawing = run(
+            make_diagrams,
+            data.title,
+            [f.title for f in parts.features],
+            parts.texts["methodology"],
+            folder,
+            provider,
+        )
+        questioning = run(_ask_defense_questions, defense_request, provider)
+        plan, plan_usage = planning.result()
+        diagrams, diagram_usage, diagram_notes = drawing.result()
+        defense = questioning.result()
+
+    written = build_written(data, parts, plan)
     problems = check_written(written)
-    diagrams, diagram_usage, diagram_notes = make_diagrams(
-        data.title, [f.title for f in written.features], written.methodology, folder, provider
-    )
-    _record_usage(db, usage + diagram_usage, job_id)
+    _record_usage(db, [sections_usage, plan_usage] + diagram_usage, job_id)
     if problems:
         raise LLMError("proposal incomplete: " + "; ".join(problems))
     notes = written.notes + diagram_notes
@@ -331,37 +353,46 @@ def generate_proposal(
         )
         db.add(row)
         saved.append(row)
-    notes += _defense_questions(db, proposal, analysis, data, written, provider, job_id)
+    notes += _save_defense_questions(db, analysis, defense, job_id)
     proposal.status = "generated"
     return saved, notes
 
 
-def _defense_questions(db, proposal, analysis, data, written, provider, job_id) -> list[str]:
-    """Suggested defense questions for the committee, saved on the analysis (admins only).
-
-    A failure here does not undo the proposal: the questions are only a help for the
-    committee, so the job still succeeds and its notes say they are missing.
-    """
+def _defense_request(db, proposal, analysis, data, parts) -> DefenseInput:
+    """Input for the suggested defense questions (reads the database, so it runs before
+    the parallel calls, in the job's own thread)."""
     from app.services.review_ai_service import recommendation_for
 
     rec = recommendation_for(db, proposal, analysis)
     issues = (rec.reasons if rec.label != "accept" else []) + rec.notes
-    request = DefenseInput(
+    return DefenseInput(
         title=data.title,
         objectives=data.objectives,
-        features=[(f.title, f.distinctive) for f in written.features],
-        methodology=written.methodology,
-        tools=[t.name for t in written.tools],
+        features=[(f.title, f.distinctive) for f in parts.features],
+        methodology=parts.texts["methodology"],
+        tools=[t.name for t in parts.tools],
         constraints=data.profile.constraints,
         score=float(analysis.score),
         band=analysis.band,
         similar=[(s.title, s.matched + s.partial) for s in data.similar],
         issues=issues,
     )
+
+
+def _ask_defense_questions(request: DefenseInput, provider: LLMProvider):
+    """The questions and usage, or the error as a note: a failure here does not undo the
+    proposal, the questions are only a help for the committee."""
     try:
-        questions, usage = suggest_defense_questions(request, provider)
+        return suggest_defense_questions(request, provider)
     except LLMError as exc:
-        return [f"defense questions not made: {exc}"]
+        return exc
+
+
+def _save_defense_questions(db, analysis, defense, job_id) -> list[str]:
+    """Suggested defense questions for the committee, saved on the analysis (admins only)."""
+    if isinstance(defense, LLMError):
+        return [f"defense questions not made: {defense}"]
+    questions, usage = defense
     _record_usage(db, [usage], job_id)
     analysis.defense_questions = [q.model_dump() for q in questions]
     analysis.defense_generated_at = datetime.now(UTC)
