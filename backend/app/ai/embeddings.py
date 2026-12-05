@@ -44,12 +44,36 @@ class BgeM3Embedder(Embedder):
         # (an encode already uses every CPU core; the long waits are the Claude calls)
         self._lock = threading.Lock()
 
+    def _cached(self) -> bool:
+        """True when the model files are already in the local Hugging Face cache."""
+        hub = os.getenv("HF_HUB_CACHE") or os.path.join(
+            os.getenv("HF_HOME", os.path.join(os.path.expanduser("~"), ".cache", "huggingface")),
+            "hub",
+        )
+        snapshots = os.path.join(hub, "models--" + self.model_name.replace("/", "--"), "snapshots")
+        return os.path.isdir(snapshots) and bool(os.listdir(snapshots))
+
     def _load(self):
         if self._model is None:
+            if self._cached():
+                # no online checks at all (transformers otherwise asks Hugging Face in the
+                # background about a newer file format); must be set before the import
+                os.environ.setdefault("HF_HUB_OFFLINE", "1")
             from sentence_transformers import SentenceTransformer
 
-            self._model = SentenceTransformer(self.model_name, device="cpu")
+            try:
+                # the model is already in the local cache on a running server: load it from
+                # disk without asking Hugging Face online (faster, and works if HF is down)
+                self._model = SentenceTransformer(
+                    self.model_name, device="cpu", local_files_only=True
+                )
+            except Exception:  # noqa: BLE001 - not cached yet (fresh server): download once
+                self._model = SentenceTransformer(self.model_name, device="cpu")
         return self._model
+
+    @property
+    def loaded(self) -> bool:
+        return self._model is not None
 
     def encode(self, texts: list[str]) -> np.ndarray:
         with self._lock:

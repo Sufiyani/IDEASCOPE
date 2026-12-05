@@ -181,3 +181,63 @@ def test_interrupted_jobs_go_back_to_the_queue(db, student_user):
     db.expire_all()
     assert db.get(Job, a.id).status == "queued"
     assert db.get(Job, b.id).status == JOB_STATUS_FAILED
+
+
+# ── model warm-up at start (Member 1) ─────────────────────────────────────────
+
+
+def test_warm_up_loads_the_embedder_once(monkeypatch):
+    from app.worker import runner
+
+    calls = []
+
+    class FakeEmbedder:
+        def encode_one(self, text):
+            calls.append(text)
+
+    monkeypatch.setattr("app.ai.embeddings.get_embedder", lambda: FakeEmbedder())
+    monkeypatch.delenv("WORKER_WARMUP", raising=False)
+    runner.warm_up()
+    assert calls == ["warm up"]
+    monkeypatch.setenv("WORKER_WARMUP", "0")
+    runner.warm_up()
+    assert calls == ["warm up"]  # switched off
+
+
+def test_warm_up_failure_does_not_stop_the_worker(monkeypatch):
+    from app.worker import runner
+
+    def broken():
+        raise RuntimeError("no model")
+
+    monkeypatch.setattr("app.ai.embeddings.get_embedder", broken)
+    runner.warm_up()  # logs and returns
+
+
+def test_model_loads_from_disk_first_then_downloads(monkeypatch):
+    import sentence_transformers
+
+    from app.ai.embeddings import BgeM3Embedder
+
+    seen = []
+
+    def fake(name, device="cpu", local_files_only=False):
+        seen.append(local_files_only)
+        if local_files_only:
+            raise OSError("not in the cache")
+        return "model"
+
+    monkeypatch.setattr(sentence_transformers, "SentenceTransformer", fake)
+    e = BgeM3Embedder("some/model")
+    assert e._load() == "model" and e.loaded
+    assert seen == [True, False]  # tried the local cache first, then downloaded
+
+
+def test_offline_mode_only_when_the_model_is_cached(tmp_path, monkeypatch):
+    from app.ai.embeddings import BgeM3Embedder
+
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
+    e = BgeM3Embedder("BAAI/bge-m3")
+    assert not e._cached()  # fresh server: nothing cached, the model may be downloaded
+    (tmp_path / "models--BAAI--bge-m3" / "snapshots" / "abc123").mkdir(parents=True)
+    assert e._cached()
