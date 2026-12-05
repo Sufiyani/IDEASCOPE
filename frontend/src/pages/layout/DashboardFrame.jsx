@@ -20,6 +20,7 @@ import LockReset from '@mui/icons-material/LockReset';
 import Logout from '@mui/icons-material/Logout';
 import { useAuth } from '../../auth/AuthContext';
 import Sidebar from '../../components/Sidebar';
+import NotificationBell from '../../components/NotificationBell';
 
 const DRAWER = 240;
 
@@ -84,6 +85,7 @@ export default function DashboardFrame() {
               <MenuIcon />
             </IconButton>
             <Box sx={{ flexGrow: 1 }} />
+            <NotificationBell />
             <Box sx={{ textAlign: 'right', display: { xs: 'none', sm: 'block' } }}>
               <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
                 {user.full_name}

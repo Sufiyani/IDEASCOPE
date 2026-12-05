@@ -9,6 +9,7 @@ import { useAuth } from '../auth/AuthContext';
 import useMyProposal from '../hooks/useMyProposal';
 import { getProposal } from '../api/proposals';
 import SubmitPanel from '../components/proposal/SubmitPanel';
+import ProjectRecordCard from '../components/proposal/ProjectRecordCard';
 import DashboardFrame from '../pages/layout/DashboardFrame';
 import Login from '../pages/auth/Login';
 import ChangePassword from '../pages/auth/ChangePassword';
@@ -23,6 +24,7 @@ import PastProjectDetail from '../pages/admin/PastProjectDetail';
 import ExcelUpload from '../pages/admin/ExcelUpload';
 import ReviewList from '../pages/admin/ReviewList';
 import ReviewPage from '../pages/admin/ReviewPage';
+import AuditLog from '../pages/admin/AuditLog';
 import Quotas from '../pages/admin/Quotas';
 import Settings from '../pages/admin/Settings';
 import CreateJoinGroup from '../pages/student/CreateJoinGroup';
@@ -105,7 +107,12 @@ function LiveProposal({ initial }) {
       proposalId={proposal.id}
       proposalStatus={proposal.status}
       onGenerated={refresh}
-      footer={<SubmitPanel proposal={proposal} onSubmitted={setProposal} />}
+      footer={
+        <>
+          <SubmitPanel proposal={proposal} onSubmitted={setProposal} />
+          <ProjectRecordCard proposalId={proposal.id} status={proposal.status} />
+        </>
+      }
     />
   );
 }
@@ -148,6 +155,7 @@ const router = createBrowserRouter([
               { path: 'quotas', element: <Quotas /> },
               { path: 'settings', element: <Settings /> },
               { path: 'users', element: <UserManagement /> },
+              { path: 'audit', element: <AuditLog /> },
             ],
           },
           { path: '*', element: <NotFound /> },
