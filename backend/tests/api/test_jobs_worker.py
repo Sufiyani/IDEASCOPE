@@ -147,6 +147,7 @@ def test_slots_run_jobs_at_the_same_time_and_never_twice(db, student_user, monke
     monkeypatch.setattr(runner, "SessionLocal", conftest._TestSession)
     monkeypatch.setattr(runner, "POLL_INTERVAL", 0.1)
     monkeypatch.setenv("WORKER_CONCURRENCY", "3")
+    monkeypatch.setenv("WORKER_WARMUP", "0")  # timing test: do not load a real model first
     monkeypatch.setattr(runner, "_running", True)
 
     worker = threading.Thread(target=runner.run_worker)
