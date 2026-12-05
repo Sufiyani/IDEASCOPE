@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.audit import write_audit
 from app.core.deps import get_current_user, get_db, require_admin
 from app.models.user import User
 from app.schemas.settings import SettingResponse, SettingUpdate
@@ -42,4 +43,13 @@ async def update_setting(
     updated = service.update_setting(key, update_data, current_user.id)
     if not updated:
         raise HTTPException(status_code=500, detail="Failed to update setting")
+    write_audit(
+        db,
+        current_user.id,
+        "settings.updated",
+        "Setting",
+        updated.id,
+        {"key": key, "value": update_data.value},
+    )
+    db.commit()
     return updated

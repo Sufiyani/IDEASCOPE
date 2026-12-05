@@ -57,6 +57,7 @@ from app.models.past_project import PastProject
 from app.models.proposal import Proposal
 from app.models.setting import Setting
 from app.models.user import User
+from app.services.notification_service import notify_group
 
 GENERATABLE = ("scope_confirmed", "generated", "major_revision")
 MATCHED_LABELS = ("matched", "partial")
@@ -418,6 +419,14 @@ def handle_generate_proposal(db: Session, job) -> None:
         db.rollback()
         proposal.status = previous
         _stop_retries(job)
+        notify_group(
+            db,
+            proposal.group_id,
+            "proposal_failed",
+            "The proposal could not be generated",
+            "Please try again.",
+            "/proposal",
+        )
         db.commit()
         raise
     job.result = {
@@ -426,4 +435,12 @@ def handle_generate_proposal(db: Session, job) -> None:
         "formats": [d.format for d in documents],
         "notes": notes,
     }
+    notify_group(
+        db,
+        proposal.group_id,
+        "proposal_ready",
+        f"Proposal version {documents[0].version} is ready",
+        proposal.title,
+        "/proposal",
+    )
     db.commit()

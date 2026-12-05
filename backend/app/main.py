@@ -14,6 +14,7 @@ from app.routers import (
     groups,
     health,
     jobs,
+    notifications,
     proposals,
     quotas,
     reports,
@@ -55,3 +56,4 @@ app.include_router(settings_router.router)
 app.include_router(reports.router)
 app.include_router(documents.router)
 app.include_router(review.router)
+app.include_router(notifications.router)

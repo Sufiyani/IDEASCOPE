@@ -357,6 +357,12 @@ def analyze_proposal(
     return analysis
 
 
+def _notify(db: Session, proposal: Proposal, kind: str, title: str, body: str, link: str) -> None:
+    from app.services.notification_service import notify_group
+
+    notify_group(db, proposal.group_id, kind, title, body, link)
+
+
 def handle_analyze_proposal(db: Session, job) -> None:
     proposal = db.get(Proposal, job.target_id)
     if proposal is None:
@@ -371,7 +377,18 @@ def handle_analyze_proposal(db: Session, job) -> None:
         db.rollback()
         proposal.status = "draft"
         _stop_retries(job)
+        _notify(
+            db,
+            proposal,
+            "analysis_failed",
+            "The analysis could not finish",
+            "Please press Analyze again.",
+            "/idea",
+        )
         db.commit()
         raise
     job.result = {"analysis_id": analysis.id, "score": float(analysis.score), "band": analysis.band}
+    _notify(
+        db, proposal, "analysis_ready", "Your Readiness Report is ready", proposal.title, "/report"
+    )
     db.commit()

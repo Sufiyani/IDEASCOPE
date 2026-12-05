@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.audit import write_audit
 from app.core.deps import get_current_user, get_db, require_admin
 from app.models.user import User
 from app.schemas.quotas import QuotaCreate, QuotaResponse, QuotaUpdate
@@ -55,7 +56,10 @@ async def create_quota(
 ):
     """Create a new quota (admin only)."""
     service = QuotaService(db)
-    return service.create_quota(quota)
+    created = service.create_quota(quota)
+    write_audit(db, current_user.id, "quota.created", "Quota", created.id, quota.model_dump())
+    db.commit()
+    return created
 
 
 @router.put("/{quota_id}", response_model=QuotaResponse)
@@ -70,4 +74,13 @@ async def update_quota(
     updated = service.update_quota(quota_id, update_data)
     if not updated:
         raise HTTPException(status_code=404, detail="Quota not found")
+    write_audit(
+        db,
+        current_user.id,
+        "quota.updated",
+        "Quota",
+        quota_id,
+        update_data.model_dump(exclude_unset=True),
+    )
+    db.commit()
     return updated

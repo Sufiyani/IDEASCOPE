@@ -23,6 +23,8 @@ from app.models.decision import DECISIONS, Decision
 from app.models.document import Document
 from app.models.proposal import Proposal
 from app.schemas.decisions import DecisionCorrect, DecisionCreate
+from app.services.notification_service import notify_admins, notify_group
+from app.services.project_record_service import sync_for_decision
 from app.services.proposal_service import ProposalService
 
 QUEUE_STATUSES = ("submitted", *DECISIONS)
@@ -67,6 +69,13 @@ def submit(db: Session, proposal_id: int, user) -> Proposal:
     proposal.submitted_version = version
     proposal.submitted_at = datetime.now(UTC)
     write_audit(db, user.id, "proposal.submitted", "Proposal", proposal.id, {"version": version})
+    notify_admins(
+        db,
+        "proposal_submitted",
+        f"New proposal to review: {proposal.title}",
+        f"Version {version} was submitted.",
+        f"/admin/review/{proposal.id}",
+    )
     db.commit()
     db.refresh(proposal)
     return proposal
@@ -111,6 +120,9 @@ def record(db: Session, proposal_id: int, data: DecisionCreate, admin) -> Decisi
         proposal.id,
         {"decision": data.decision, "version": proposal.submitted_version},
     )
+    db.flush()
+    sync_for_decision(db, proposal, decision, admin.id)
+    _notify_decision(db, proposal, data.decision, corrected=False)
     db.commit()
     db.refresh(decision)
     return decision
@@ -148,9 +160,27 @@ def correct(db: Session, proposal_id: int, data: DecisionCorrect, admin) -> Deci
         proposal.id,
         {"from": old.decision, "to": data.decision, "reason": data.reason},
     )
+    db.flush()
+    sync_for_decision(db, proposal, new, admin.id)
+    _notify_decision(db, proposal, data.decision, corrected=True)
     db.commit()
     db.refresh(new)
     return new
+
+
+def _notify_decision(db: Session, proposal: Proposal, decision: str, corrected: bool) -> None:
+    labels = {
+        "accepted": "accepted",
+        "accepted_with_modifications": "accepted with modifications",
+        "major_revision": "returned for a major revision",
+        "disapproved": "not approved",
+    }
+    title = (
+        f"The committee corrected its decision: {labels[decision]}"
+        if corrected
+        else f"Your proposal was {labels[decision]}"
+    )
+    notify_group(db, proposal.group_id, "decision", title, proposal.title, "/proposal")
 
 
 def history(db: Session, proposal_id: int, admin) -> list[Decision]:
