@@ -14,6 +14,7 @@ import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined';
 import PieChartOutline from '@mui/icons-material/PieChartOutlineOutlined';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 
 export const MENUS = {
   student: [
@@ -33,6 +34,7 @@ export const MENUS = {
     { to: '/admin/quotas', label: 'Quotas', icon: PieChartOutline },
     { to: '/admin/settings', label: 'Settings', icon: SettingsOutlined },
     { to: '/admin/users', label: 'Users', icon: ManageAccountsOutlined },
+    { to: '/admin/audit', label: 'Audit log', icon: HistoryOutlined },
   ],
 };
 

@@ -15,6 +15,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.core.audit import write_audit
 from app.core.config import settings
 from app.core.deps import get_current_user, get_db, require_admin
 from app.models.user import User
@@ -95,6 +96,14 @@ async def import_excel(
 
         # Enqueue import job
         enqueue_job(db, "import_file", target_id=import_batch.id, created_by=current_admin.id)
+        write_audit(
+            db,
+            current_admin.id,
+            "abstracts.imported",
+            "ImportBatch",
+            import_batch.id,
+            {"batch": batch},
+        )
         db.commit()
 
         return ImportBatchResponse(
@@ -185,6 +194,15 @@ def set_batch_visibility(
     count = AbstractService(db).set_batch_hidden(batch, body.hidden)
     if count == 0:
         raise HTTPException(status_code=404, detail="batch_not_found")
+    write_audit(
+        db,
+        current_user.id,
+        "abstracts.batch_hidden" if body.hidden else "abstracts.batch_shown",
+        "Batch",
+        None,
+        {"batch": batch, "projects": count},
+    )
+    db.commit()
     return {"batch": batch, "hidden": body.hidden, "projects": count}
 
 
@@ -201,6 +219,15 @@ def delete_batch(
     count = AbstractService(db).delete_batch(batch)
     if count == 0:
         raise HTTPException(status_code=404, detail="batch_not_found")
+    write_audit(
+        db,
+        current_user.id,
+        "abstracts.batch_deleted",
+        "Batch",
+        None,
+        {"batch": batch, "projects": count},
+    )
+    db.commit()
     return {"batch": batch, "deleted": count}
 
 
@@ -250,6 +277,8 @@ async def delete_abstract(
     deleted = service.delete_past_project(abstract_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Past project not found")
+    write_audit(db, current_user.id, "abstracts.deleted", "PastProject", abstract_id)
+    db.commit()
 
 
 @router.post("/{abstract_id}/reprocess", response_model=PastProjectResponse)

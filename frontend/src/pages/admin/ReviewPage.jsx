@@ -26,6 +26,7 @@ import { errorCode } from '../../api/client';
 import { PageHeader, messageFor, toLines } from '../../components/FormFields';
 import { DECISIONS, when } from '../../components/proposal/decision';
 import ReviewAIPanel from './ReviewAIPanel';
+import ProjectRecordCard from '../../components/proposal/ProjectRecordCard';
 
 const MESSAGES = {
   not_submitted: 'This proposal is not waiting for a decision.',
@@ -299,6 +300,8 @@ export default function ReviewPage() {
           </CardContent>
         </Card>
       </Box>
+
+      <ProjectRecordCard proposalId={id} status={proposal.status} />
 
       <ReviewAIPanel proposalId={id} />
 

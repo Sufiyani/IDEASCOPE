@@ -25,6 +25,7 @@ from app.models.import_batch import ImportBatch  # noqa: F401
 from app.models.job import Job  # noqa: F401
 from app.models.past_project import PastProject  # noqa: F401
 from app.models.past_project_sdg import past_project_sdgs  # noqa: F401
+from app.models.project_record import Notification, ProjectRecord  # noqa: F401
 from app.models.proposal import Proposal  # noqa: F401
 from app.models.quota import Quota  # noqa: F401
 from app.models.refresh_token import RefreshToken  # noqa: F401
