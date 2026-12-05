@@ -152,8 +152,24 @@ def requeue_interrupted(db: Session) -> int:
     return len(stuck)
 
 
+def warm_up() -> None:
+    """Load the embedding model when the worker starts, so the first student after a
+    restart does not wait for it (it would otherwise load on the first analysis)."""
+    if os.getenv("WORKER_WARMUP", "1").strip().lower() in ("0", "false", "no", "off"):
+        return
+    try:
+        from app.ai.embeddings import get_embedder
+
+        started = time.monotonic()
+        get_embedder().encode_one("warm up")
+        logger.info("Embedding model ready (%.1fs)", time.monotonic() - started)
+    except Exception:
+        logger.exception("Embedding model warm-up failed; it will load on first use")
+
+
 def run_worker() -> None:
     slots = _concurrency()
+    warm_up()
     db = SessionLocal()
     try:
         if n := requeue_interrupted(db):
