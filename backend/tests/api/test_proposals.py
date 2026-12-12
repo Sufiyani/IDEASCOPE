@@ -229,6 +229,53 @@ def test_docx_upload(client, db, proposal, student_token, uploads, tmp_path):
     assert "face recognition" in db.get(Proposal, proposal["id"]).idea_text
 
 
+SECTIONED_IDEA = b"""Project title
+Smart Library Seat Finder
+Project type: Product / Service
+Your idea
+A mobile app that shows which library seats are free,
+using small sensors under each desk.
+Problem it solves
+Students waste time walking around a full library.
+Target users
+University students
+Library staff
+Main features
+Live seat map
+Seat booking for 30 minutes
+Tools and technology
+Flutter, Firebase
+ESP32
+"""
+
+
+def test_idea_file_sections_fill_the_form(client, db, proposal, student_token, uploads):
+    """Headings in the idea file put each part into its own form field (no AI)."""
+    db.get(Proposal, proposal["id"]).form_data = {"category": "E-Health", "problem": "old"}
+    db.commit()
+    r = upload(client, proposal["id"], student_token, data=SECTIONED_IDEA)
+    assert r.status_code == 201, r.text
+    assert set(r.json()["filled_fields"]) == {
+        "title",
+        "project_type",
+        "idea",
+        "problem",
+        "users",
+        "features",
+        "tools",
+    }
+
+    db.expire_all()
+    p = db.get(Proposal, proposal["id"])
+    assert p.title == "Smart Library Seat Finder" and p.project_type == "product_service"
+    assert p.idea_text.startswith("A mobile app that shows which library seats are free, using")
+    assert p.form_data["problem"] == "Students waste time walking around a full library."
+    assert p.form_data["users"] == "University students, Library staff"
+    assert p.form_data["features"] == ["Live seat map", "Seat booking for 30 minutes"]
+    assert p.form_data["tools"] == ["Flutter", "Firebase", "ESP32"]
+    assert p.form_data["category"] == "E-Health"  # fields the file does not have stay
+
+
 def test_upload_rules(client, db, proposal, student_token, admin_token, uploads, monkeypatch):
     pid = proposal["id"]
     assert upload(client, pid, student_token, name="idea.exe").status_code == 415

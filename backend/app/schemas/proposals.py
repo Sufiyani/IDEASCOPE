@@ -138,11 +138,13 @@ class DocumentResponse(BaseModel):
 
 
 class IdeaUploadResponse(BaseModel):
-    """Result of an idea file upload: the document and the extracted text length."""
+    """Result of an idea file upload: the document, the extracted text length and the form
+    fields filled from the document's headings (empty when it had none)."""
 
     document: DocumentResponse
     extracted_words: int
     proposal_status: str
+    filled_fields: list[str] = []
 
 
 class FinalScopeResponse(BaseModel):

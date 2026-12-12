@@ -79,10 +79,13 @@ def upload_idea_file(
     db: DB,
     current_user: CurrentUser,
 ):
-    """Upload the idea document (PDF / DOCX / TXT); its text becomes the idea text."""
+    """Upload the idea document (PDF / DOCX / TXT).
+
+    Its sections go into the matching form fields by their headings (problem, features,
+    tools...); without known headings the whole text becomes the idea text."""
     limit = settings.max_upload_mb * 1024 * 1024
     content = file.file.read(limit + 1)  # sync endpoint: runs in the thread pool
-    document, words, proposal_status = ProposalService(db).upload_idea_file(
+    document, words, proposal_status, filled = ProposalService(db).upload_idea_file(
         proposal_id,
         file.filename or "",
         content,
@@ -90,7 +93,12 @@ def upload_idea_file(
         Path(settings.upload_dir),
         settings.max_upload_mb,
     )
-    return {"document": document, "extracted_words": words, "proposal_status": proposal_status}
+    return {
+        "document": document,
+        "extracted_words": words,
+        "proposal_status": proposal_status,
+        "filled_fields": filled,
+    }
 
 
 @router.get("/{proposal_id}/documents", response_model=list[DocumentResponse])

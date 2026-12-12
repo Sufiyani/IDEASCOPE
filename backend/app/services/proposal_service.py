@@ -200,7 +200,7 @@ class ProposalService:
 
     def upload_idea_file(
         self, proposal_id: int, file_name: str, content: bytes, user, upload_dir: Path, max_mb: int
-    ) -> tuple[Document, int, str]:
+    ) -> tuple[Document, int, str, list[str]]:
         """Save an idea file (PDF/DOCX/TXT), extract its text into proposals.idea_text."""
         from app.ingestion.text_extract import TextExtractionError, extract_text_from_file
 
@@ -252,12 +252,37 @@ class ProposalService:
         self.db.add(document)
         self.db.flush()
         proposal.idea_document_id = document.id
-        proposal.idea_text = text[:50_000]
+        filled = self._fill_from_sections(proposal, text)
         if proposal.status == "analyzed":
             proposal.status = "draft"
         self.db.commit()
         self.db.refresh(document)
-        return document, len(text.split()), proposal.status
+        return document, len(text.split()), proposal.status, filled
+
+    @staticmethod
+    def _fill_from_sections(proposal: Proposal, text: str) -> list[str]:
+        """Put the document's sections into the matching form fields (by their headings).
+
+        A field the document has replaces what was there; the others stay. Without known
+        headings the whole text becomes the idea text, as before. Returns the filled fields.
+        """
+        from app.ingestion.idea_sections import split_idea_sections
+
+        sections = split_idea_sections(text)
+        # the idea section, or everything when the document has no idea section of its own
+        proposal.idea_text = (sections.get("idea") or text)[:50_000]
+        if not sections:
+            return []
+        if sections.get("title"):
+            proposal.title = sections["title"]
+        if sections.get("project_type"):
+            proposal.project_type = sections["project_type"]
+        form = dict(proposal.form_data or {})
+        for key in ("problem", "users", "features", "tools", "supervisors"):
+            if key in sections:
+                form[key] = sections[key]
+        proposal.form_data = form  # a new dict, so SQLAlchemy saves the JSON change
+        return list(sections)
 
     def list_documents(self, proposal_id: int, user) -> list[Document]:
         proposal = self.get_for(proposal_id, user)
