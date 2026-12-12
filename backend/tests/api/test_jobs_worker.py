@@ -234,11 +234,76 @@ def test_model_loads_from_disk_first_then_downloads(monkeypatch):
     assert seen == [True, False]  # tried the local cache first, then downloaded
 
 
-def test_offline_mode_only_when_the_model_is_cached(tmp_path, monkeypatch):
+MODULES = (
+    '[{"idx": 0, "name": "0", "path": "", "type": "sentence_transformers.models.Transformer"},'
+    ' {"idx": 1, "name": "1", "path": "1_Pooling", "type": "sentence_transformers.models.Pooling"},'
+    ' {"idx": 2, "name": "2", "path": "2_Normalize",'
+    ' "type": "sentence_transformers.models.Normalize"}]'
+)
+MODEL_FILES = {
+    "modules.json": MODULES,
+    "config.json": "{}",
+    "tokenizer_config.json": "{}",
+    "tokenizer.json": "{}",
+    "pytorch_model.bin": "weights",
+    "1_Pooling/config.json": "{}",
+}
+
+
+def fake_hf_cache(hub, files=MODEL_FILES, skip_blobs=()):
+    """A Hugging Face cache laid out like the real one: refs/main, snapshot links -> blobs."""
+    repo = hub / "models--BAAI--bge-m3"
+    (repo / "refs").mkdir(parents=True)
+    (repo / "refs" / "main").write_text("abc123")
+    (repo / "blobs").mkdir()
+    snap = repo / "snapshots" / "abc123"
+    for i, (name, text) in enumerate(files.items()):
+        blob = repo / "blobs" / f"blob{i}"
+        if name not in skip_blobs:
+            blob.write_text(text)
+        link = snap / name
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(blob)
+    return repo
+
+
+def test_offline_mode_only_when_the_model_is_complete(tmp_path, monkeypatch):
     from app.ai.embeddings import BgeM3Embedder
 
     monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
     e = BgeM3Embedder("BAAI/bge-m3")
     assert not e._cached()  # fresh server: nothing cached, the model may be downloaded
-    (tmp_path / "models--BAAI--bge-m3" / "snapshots" / "abc123").mkdir(parents=True)
+    repo = fake_hf_cache(tmp_path)
     assert e._cached()
+    # an old '.incomplete' leftover next to a complete model does not matter
+    (repo / "blobs" / "old.incomplete").write_text("half")
+    assert e._cached()
+
+
+def test_half_downloaded_model_is_not_cached(tmp_path, monkeypatch):
+    """A download stopped halfway must be finished, not loaded in offline mode (found in the
+    fresh-worktree check: offline mode blocked the rest of the download for good)."""
+    from app.ai.embeddings import BgeM3Embedder
+
+    # stopped during the weights: no weights link yet, only an '.incomplete' blob
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "a"))
+    files = {k: v for k, v in MODEL_FILES.items() if k != "pytorch_model.bin"}
+    repo = fake_hf_cache(tmp_path / "a", files=files)
+    (repo / "blobs" / "big.incomplete").write_text("half")
+    assert not BgeM3Embedder("BAAI/bge-m3")._cached()
+
+    # weights link points at a blob that was never written
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "b"))
+    fake_hf_cache(tmp_path / "b", skip_blobs={"pytorch_model.bin"})
+    assert not BgeM3Embedder("BAAI/bge-m3")._cached()
+
+    # stopped before the pooling settings arrived
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "c"))
+    files = {k: v for k, v in MODEL_FILES.items() if k != "1_Pooling/config.json"}
+    fake_hf_cache(tmp_path / "c", files=files)
+    assert not BgeM3Embedder("BAAI/bge-m3")._cached()
+
+    # only a snapshot folder, as the old check accepted
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "d"))
+    (tmp_path / "d" / "models--BAAI--bge-m3" / "snapshots" / "abc123").mkdir(parents=True)
+    assert not BgeM3Embedder("BAAI/bge-m3")._cached()
