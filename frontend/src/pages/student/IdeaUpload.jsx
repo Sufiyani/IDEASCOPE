@@ -36,6 +36,17 @@ import { PageHeader, messageFor, toLines } from '../../components/FormFields';
 
 const EDITABLE = ['draft', 'analyzed', 'major_revision'];
 const MAX_MB = 10;
+// form fields filled from the idea file's headings, as the student sees them
+const FIELD_NAMES = {
+  title: 'project title',
+  project_type: 'project type',
+  idea: 'your idea',
+  problem: 'problem it solves',
+  users: 'target users',
+  features: 'main features',
+  tools: 'tools and technology',
+  supervisors: 'supervisor',
+};
 
 const MESSAGES = {
   proposal_exists: 'Your group already has a proposal. Reload the page.',
@@ -211,8 +222,11 @@ export default function IdeaUpload() {
       const fresh = await getProposal(current.id);
       setProposal(fresh);
       setForm(fromProposal(fresh));
+      const filled = (res.filled_fields || []).map((f) => FIELD_NAMES[f] || f);
       setNotice(
-        `"${file.name}" uploaded: ${res.extracted_words} words read. They are now your idea text below.`,
+        filled.length
+          ? `"${file.name}" uploaded: ${res.extracted_words} words read. Filled from its headings: ${filled.join(', ')}. Check them and change anything that is not right.`
+          : `"${file.name}" uploaded: ${res.extracted_words} words read. They are now your idea text below (no headings found to fill the other boxes).`,
       );
     } catch (err) {
       setError(messageFor(errorCode(err), MESSAGES));
@@ -330,7 +344,7 @@ export default function IdeaUpload() {
               onChange={set('idea_text')}
               disabled={!editable}
               placeholder="What will you build, for whom, and how? A few paragraphs are enough."
-              helperText="Or upload your idea document: its text replaces this box."
+              helperText="Or upload your idea document. Parts under headings like Problem, Target users, Main features and Tools and technology go into their own boxes below."
             />
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
               <input
