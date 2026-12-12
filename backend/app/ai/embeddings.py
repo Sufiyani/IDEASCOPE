@@ -13,11 +13,15 @@ Pick one with the environment variable EMBEDDING_PROVIDER = "real" | "mock".
 from __future__ import annotations
 
 import hashlib
+import json
+import logging
 import os
 import threading
 from functools import lru_cache
 
 import numpy as np
+
+log = logging.getLogger(__name__)
 
 EMBEDDING_DIM = 1024
 DEFAULT_MODEL = "BAAI/bge-m3"
@@ -45,13 +49,44 @@ class BgeM3Embedder(Embedder):
         self._lock = threading.Lock()
 
     def _cached(self) -> bool:
-        """True when the model files are already in the local Hugging Face cache."""
+        """True only when every file the model needs is completely in the local cache.
+
+        A download that stopped halfway (a restart or deploy during the first 2 GB download)
+        leaves a snapshot folder without the weights. Calling that 'cached' would switch on
+        offline mode, and the missing files could then never be fetched. (A leftover
+        '.incomplete' blob alone does not matter: Hugging Face links a file into the snapshot
+        only after its download has finished, and an old leftover stays behind for good.)
+        """
         hub = os.getenv("HF_HUB_CACHE") or os.path.join(
             os.getenv("HF_HOME", os.path.join(os.path.expanduser("~"), ".cache", "huggingface")),
             "hub",
         )
-        snapshots = os.path.join(hub, "models--" + self.model_name.replace("/", "--"), "snapshots")
-        return os.path.isdir(snapshots) and bool(os.listdir(snapshots))
+        repo = os.path.join(hub, "models--" + self.model_name.replace("/", "--"))
+        try:
+            with open(os.path.join(repo, "refs", "main"), encoding="utf-8") as f:
+                snapshot = os.path.join(repo, "snapshots", f.read().strip())
+            with open(os.path.join(snapshot, "modules.json"), encoding="utf-8") as f:
+                modules = json.load(f)
+        except (OSError, ValueError):
+            return False
+
+        def has(*names: str) -> bool:
+            # os.path.exists follows the snapshot's link to the blob, so a link whose
+            # download never finished counts as missing
+            return any(os.path.exists(os.path.join(snapshot, n)) for n in names)
+
+        needed = [
+            has("config.json"),
+            has("tokenizer_config.json"),
+            has("tokenizer.json", "sentencepiece.bpe.model", "vocab.txt"),
+            has("model.safetensors", "pytorch_model.bin"),
+        ]
+        # extra modules with settings (e.g. 1_Pooling); Normalize has no files
+        for m in modules if isinstance(modules, list) else []:
+            path, kind = m.get("path") or "", m.get("type") or ""
+            if path and not kind.endswith("Normalize"):
+                needed.append(has(os.path.join(path, "config.json")))
+        return all(needed)
 
     def _load(self):
         if self._model is None:
@@ -68,6 +103,7 @@ class BgeM3Embedder(Embedder):
                     self.model_name, device="cpu", local_files_only=True
                 )
             except Exception:  # noqa: BLE001 - not cached yet (fresh server): download once
+                log.info("Embedding model not fully in the local cache: downloading (~2 GB)")
                 self._model = SentenceTransformer(self.model_name, device="cpu")
         return self._model
 
