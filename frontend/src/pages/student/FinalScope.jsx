@@ -29,13 +29,15 @@ import { errorCode } from '../../api/client';
 import { PageHeader, messageFor } from '../../components/FormFields';
 
 const ALLOWED = ['analyzed', 'scope_confirmed', 'generated', 'major_revision'];
-const MAX_FEATURES = 20;
+// same limits as the backend (schemas/proposals.py); a whole report can list many
+const MAX_FEATURES = 30;
+const MAX_OBJECTIVES = 20;
 
 const MESSAGES = {
   analysis_required: 'Analyse your idea first; the Final Scope comes after the Readiness Report.',
   unknown_category: 'Choose a category from the list.',
   unknown_sdg: 'Choose SDGs from the list.',
-  validation_error: 'Check the features: each needs a title, titles must differ, at most 20.',
+  validation_error: `Check the features and objectives: each feature needs a title, titles must differ, at most ${MAX_FEATURES} features and ${MAX_OBJECTIVES} objectives.`,
 };
 
 const LEVEL = {
@@ -48,13 +50,22 @@ function levelChip(row) {
   return level ? <Chip size="small" color={level.color} label={level.text} sx={{ ml: 1 }} /> : null;
 }
 
+// The features to start from: the form's own list when the students filled it in; with an
+// uploaded report (or an empty list) the features the AI read from the idea or report.
 function startFeatures(proposal, report) {
   const rows = [];
-  const own = (proposal.form_data || {}).features || [];
+  const own = proposal.input_mode === 'upload' ? [] : (proposal.form_data || {}).features || [];
   (Array.isArray(own) ? own : String(own).split('\n'))
     .map((t) => String(t).trim())
     .filter(Boolean)
     .forEach((title) => rows.push({ title, description: '', source: 'student' }));
+  if (!rows.length) {
+    ((report?.idea_profile || {}).features || [])
+      .filter((f) => f.name && f.name.trim())
+      .forEach((f) =>
+        rows.push({ title: f.name.trim(), description: f.description || '', source: 'student' }),
+      );
+  }
   (report?.suggestions || [])
     .filter((s) => s.status === 'accepted' || s.status === 'modified')
     .forEach((s) =>
@@ -164,7 +175,16 @@ export default function FinalScope() {
     setFeatures(features.map((f, j) => (j === i ? { ...f, [key]: value } : f)));
   const titles = features.map((f) => f.title.trim().toLowerCase());
   const duplicate = titles.some((t, i) => t && titles.indexOf(t) !== i);
-  const ready = features.some((f) => f.title.trim()) && primary && sdgs.length > 0 && !duplicate;
+  const featureCount = features.filter((f) => f.title.trim()).length;
+  const objectiveCount = objectives.split('\n').filter((o) => o.trim()).length;
+  const limitProblems = [
+    featureCount > MAX_FEATURES &&
+      `You have ${featureCount} features; at most ${MAX_FEATURES}. Remove ${featureCount - MAX_FEATURES}.`,
+    objectiveCount > MAX_OBJECTIVES &&
+      `You have ${objectiveCount} objectives; at most ${MAX_OBJECTIVES}. Remove ${objectiveCount - MAX_OBJECTIVES}.`,
+  ].filter(Boolean);
+  const ready =
+    featureCount > 0 && primary && sdgs.length > 0 && !duplicate && limitProblems.length === 0;
   const fullWarnings = [
     catRow(primary)?.level === 'full' &&
       `The category "${catRow(primary).name}" is full this year.`,
@@ -272,6 +292,12 @@ export default function FinalScope() {
             </Box>
           ))}
           {duplicate && <Alert severity="warning">Two features have the same title.</Alert>}
+          {featureCount > MAX_FEATURES && (
+            <Alert severity="error">
+              You have {featureCount} features; at most {MAX_FEATURES}. Remove{' '}
+              {featureCount - MAX_FEATURES}.
+            </Alert>
+          )}
           <Button
             startIcon={<AddOutlined />}
             sx={{ justifySelf: 'start' }}
@@ -294,7 +320,12 @@ export default function FinalScope() {
             value={objectives}
             onChange={(e) => setObjectives(e.target.value)}
             placeholder="One objective per line"
-            helperText="Up to 10; the AI's reading of your idea is filled in to start with."
+            error={objectiveCount > MAX_OBJECTIVES}
+            helperText={
+              objectiveCount > MAX_OBJECTIVES
+                ? `You have ${objectiveCount} objectives; at most ${MAX_OBJECTIVES}. Remove ${objectiveCount - MAX_OBJECTIVES}.`
+                : `${objectiveCount} of at most ${MAX_OBJECTIVES}. The AI's reading of your idea is filled in to start with.`
+            }
           />
         </CardContent>
       </Card>
@@ -387,6 +418,11 @@ export default function FinalScope() {
         </CardContent>
       </Card>
 
+      {limitProblems.length > 0 && (
+        <Alert severity="error" data-testid="scope-limits">
+          {limitProblems.join(' ')}
+        </Alert>
+      )}
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
         <Button component={RouterLink} to="/suggestions">
           Back to suggestions

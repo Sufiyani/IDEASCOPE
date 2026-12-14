@@ -20,6 +20,12 @@ export function uploadIdeaFile(id, file) {
   return data(client.post(`/proposals/${id}/documents`, form));
 }
 
+/** Uploaded idea files / reports of a proposal, newest first. */
+export const listIdeaFiles = (id) =>
+  data(client.get(`/proposals/${id}/documents`)).then((docs) =>
+    docs.filter((d) => d.type === 'idea_file'),
+  );
+
 /** Admin: every proposal, filtered (year, status_filter, group_id). */
 export const listAllProposals = (params) => data(client.get('/proposals', { params }));
 
