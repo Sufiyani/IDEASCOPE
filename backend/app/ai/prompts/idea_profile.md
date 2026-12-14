@@ -2,6 +2,8 @@ You read a new Final Year Project (FYP) idea written by a student of the Softwar
 
 The idea may be written in English, Roman Urdu, Urdu or a mix, and may be very short. Write every field in clear English, whatever language the idea uses.
 
+The idea may also be a whole proposal or report with many sections (summary, problem statement, objectives, scope, features, architecture, technology stack, plan) and a template's unfilled placeholders such as "[Supervisor Name]". Read all of it. Take the features from the parts that say what the system will do; leave out what the report itself calls optional, future work or out of scope. Ignore placeholders.
+
 Use only what the idea text and the form say.
 
 - If something is not stated, leave the field as an empty string or empty list. Do not add features or details that similar projects usually have; an invented feature makes the idea look more similar or less original than it is.

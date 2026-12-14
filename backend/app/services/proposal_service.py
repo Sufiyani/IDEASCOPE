@@ -41,6 +41,20 @@ SCOPE_EDITABLE = ("analyzed", "scope_confirmed", "generated", "major_revision")
 CLOSED_STATUSES = ("disapproved",)
 
 IDEA_FORMATS = {".pdf": "pdf", ".docx": "docx", ".txt": "txt"}
+# An uploaded report is read whole by the AI. About 120 pages of text; longer files are
+# refused with a clear message instead of being cut without anyone noticing.
+REPORT_MAX_CHARS = 400_000
+# Fewer words than this means the file has no real text, e.g. a scanned PDF (only images)
+REPORT_MIN_WORDS = 20
+
+
+def _has_form_text(form_data: dict | None) -> bool:
+    """True when the form describes the idea (not only category, SDGs or supervisors)."""
+    form_data = form_data or {}
+    return any(
+        str(form_data.get(key) or "").strip(" []")
+        for key in ("description", "problem", "users", "features", "tools")
+    )
 
 
 def academic_year(db: Session) -> int:
@@ -187,7 +201,10 @@ class ProposalService:
             raise HTTPException(status_code=409, detail="analysis_running")
         if proposal.status not in ANALYZABLE:
             raise HTTPException(status_code=409, detail="proposal_locked")
-        if not (proposal.idea_text or "").strip() and not proposal.form_data:
+        if proposal.input_mode == "upload":
+            if not (proposal.report_text or "").strip():
+                raise HTTPException(status_code=409, detail="report_missing")
+        elif not (proposal.idea_text or "").strip() and not _has_form_text(proposal.form_data):
             raise HTTPException(status_code=409, detail="idea_missing")
 
         proposal.status = "analyzing"
@@ -200,8 +217,11 @@ class ProposalService:
 
     def upload_idea_file(
         self, proposal_id: int, file_name: str, content: bytes, user, upload_dir: Path, max_mb: int
-    ) -> tuple[Document, int, str, list[str]]:
-        """Save an idea file (PDF/DOCX/TXT), extract its text into proposals.idea_text."""
+    ) -> tuple[Document, int, str]:
+        """Save an idea file (PDF/DOCX/TXT) and keep its whole text as the report to analyse.
+
+        Uploading switches the proposal to 'upload' mode. No form field is filled: the form
+        is the other way to give the idea and stays as the students left it."""
         from app.ingestion.text_extract import TextExtractionError, extract_text_from_file
 
         proposal = self.get_for_member(proposal_id, user)
@@ -237,6 +257,13 @@ class ProposalService:
             empty = "No text content" in str(error)
             detail = "no_text_found" if empty else "text_extraction_failed"
             raise HTTPException(status_code=422, detail=detail) from error
+        text = text.strip()
+        if len(text.split()) < REPORT_MIN_WORDS:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise HTTPException(status_code=422, detail="no_text_found")
+        if len(text) > REPORT_MAX_CHARS:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise HTTPException(status_code=422, detail="report_too_long")
 
         document = Document(
             group_id=proposal.group_id,
@@ -252,37 +279,13 @@ class ProposalService:
         self.db.add(document)
         self.db.flush()
         proposal.idea_document_id = document.id
-        filled = self._fill_from_sections(proposal, text)
+        proposal.report_text = text
+        proposal.input_mode = "upload"
         if proposal.status == "analyzed":
-            proposal.status = "draft"
+            proposal.status = "draft"  # the report no longer matches: analyse again
         self.db.commit()
         self.db.refresh(document)
-        return document, len(text.split()), proposal.status, filled
-
-    @staticmethod
-    def _fill_from_sections(proposal: Proposal, text: str) -> list[str]:
-        """Put the document's sections into the matching form fields (by their headings).
-
-        A field the document has replaces what was there; the others stay. Without known
-        headings the whole text becomes the idea text, as before. Returns the filled fields.
-        """
-        from app.ingestion.idea_sections import split_idea_sections
-
-        sections = split_idea_sections(text)
-        # the idea section, or everything when the document has no idea section of its own
-        proposal.idea_text = (sections.get("idea") or text)[:50_000]
-        if not sections:
-            return []
-        if sections.get("title"):
-            proposal.title = sections["title"]
-        if sections.get("project_type"):
-            proposal.project_type = sections["project_type"]
-        form = dict(proposal.form_data or {})
-        for key in ("problem", "users", "features", "tools", "supervisors"):
-            if key in sections:
-                form[key] = sections[key]
-        proposal.form_data = form  # a new dict, so SQLAlchemy saves the JSON change
-        return list(sections)
+        return document, len(text.split()), proposal.status
 
     def list_documents(self, proposal_id: int, user) -> list[Document]:
         proposal = self.get_for(proposal_id, user)

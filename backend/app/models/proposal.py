@@ -52,9 +52,18 @@ class Proposal(Base):
     idea_document_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("documents.id", ondelete="SET NULL"), nullable=True
     )
-    idea_text: Mapped[str | None] = mapped_column(
-        Text, nullable=True
-    )  # Extracted from file or form
+    idea_text: Mapped[str | None] = mapped_column(Text, nullable=True)  # the form's idea box
+
+    # Which input the analysis reads: 'form' (title + idea text + form fields) or
+    # 'upload' (report_text, the whole text of the uploaded idea file)
+    input_mode: Mapped[str] = mapped_column(
+        Text, nullable=False, default="form", server_default="form"
+    )
+    report_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    @property
+    def report_words(self) -> int:
+        return len((self.report_text or "").split())
 
     # Status workflow
     status: Mapped[str] = mapped_column(Text, nullable=False, default="draft")

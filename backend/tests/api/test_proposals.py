@@ -187,7 +187,13 @@ def uploads(tmp_path, monkeypatch):
     return tmp_path
 
 
-def upload(client, pid, token, name="idea.txt", data=b"Roman Urdu idea: daant ki AI app"):
+IDEA_FILE = (
+    b"Roman Urdu idea: daant ki AI app jo X-ray dekh kar bimari batati hai. "
+    b"Patient app pe photo upload karega aur doctor ko report milegi foran."
+)
+
+
+def upload(client, pid, token, name="idea.txt", data=IDEA_FILE):
     return client.post(
         f"/proposals/{pid}/documents",
         files={"file": (name, data, "application/octet-stream")},
@@ -195,25 +201,40 @@ def upload(client, pid, token, name="idea.txt", data=b"Roman Urdu idea: daant ki
     )
 
 
-def test_idea_file_text_becomes_the_idea(client, db, proposal, student_token, uploads):
+def test_uploaded_report_is_kept_whole_and_the_form_is_untouched(
+    client, db, proposal, student_token, uploads
+):
+    """Uploading is the other way to give the idea: no form field is filled from it."""
+    before = db.get(Proposal, proposal["id"])
+    before.form_data = {"category": "E-Health", "problem": "Form problem"}
+    db.commit()
     r = upload(client, proposal["id"], student_token)
     assert r.status_code == 201, r.text
     body = r.json()
     assert body["document"]["type"] == "idea_file" and body["document"]["version"] == 1
-    assert body["document"]["format"] == "txt" and body["extracted_words"] == 7
+    assert body["document"]["format"] == "txt"
+    assert body["extracted_words"] == len(IDEA_FILE.split())
     assert "file_path" not in body["document"]  # server paths stay private
+    assert "filled_fields" not in body
 
     db.expire_all()
     p = db.get(Proposal, proposal["id"])
-    assert p.idea_text == "Roman Urdu idea: daant ki AI app"
+    assert p.input_mode == "upload" and p.report_text == IDEA_FILE.decode()
+    assert p.idea_text == proposal["idea_text"]  # the form's idea box is not overwritten
+    assert p.form_data == {"category": "E-Health", "problem": "Form problem"}
     assert p.idea_document_id == body["document"]["id"]
     doc = db.get(Document, p.idea_document_id)
     assert doc.file_path.startswith(str(uploads / "ideas" / str(p.id) / "v1"))
 
-    r = upload(client, proposal["id"], student_token, name="../../v2 idea.txt", data=b"Second")
+    r = upload(client, proposal["id"], student_token, name="../../v2 idea.txt")
     assert r.json()["document"]["version"] == 2
     doc = db.get(Document, r.json()["document"]["id"])
     assert "/v2/" in doc.file_path and ".." not in doc.file_path
+
+    r = client.get(f"/proposals/{proposal['id']}", headers=auth(student_token))
+    assert r.json()["input_mode"] == "upload"
+    assert r.json()["report_words"] == len(IDEA_FILE.split())
+    assert "report_text" not in r.json()  # the long text is never sent back to the page
 
 
 def test_docx_upload(client, db, proposal, student_token, uploads, tmp_path):
@@ -221,66 +242,59 @@ def test_docx_upload(client, db, proposal, student_token, uploads, tmp_path):
 
     path = tmp_path / "idea.docx"
     d = Docx()
-    d.add_paragraph("Smart attendance with face recognition")
+    d.add_paragraph("Smart attendance with face recognition for university classes. " * 4)
     d.save(path)
     r = upload(client, proposal["id"], student_token, name="idea.docx", data=path.read_bytes())
     assert r.status_code == 201, r.text
     db.expire_all()
-    assert "face recognition" in db.get(Proposal, proposal["id"]).idea_text
+    assert "face recognition" in db.get(Proposal, proposal["id"]).report_text
 
 
-SECTIONED_IDEA = b"""Project title
-Smart Library Seat Finder
-Project type: Product / Service
-Your idea
-A mobile app that shows which library seats are free,
-using small sensors under each desk.
-Problem it solves
-Students waste time walking around a full library.
-Target users
-University students
-Library staff
-Main features
-Live seat map
-Seat booking for 30 minutes
-Tools and technology
-Flutter, Firebase
-ESP32
-"""
+def test_a_long_report_is_kept_whole_up_to_the_limit(
+    client, db, proposal, student_token, uploads, monkeypatch
+):
+    """About 120 pages are read whole; a longer file is refused, never cut silently."""
+    from app.services import proposal_service
 
-
-def test_idea_file_sections_fill_the_form(client, db, proposal, student_token, uploads):
-    """Headings in the idea file put each part into its own form field (no AI)."""
-    db.get(Proposal, proposal["id"]).form_data = {"category": "E-Health", "problem": "old"}
-    db.commit()
-    r = upload(client, proposal["id"], student_token, data=SECTIONED_IDEA)
-    assert r.status_code == 201, r.text
-    assert set(r.json()["filled_fields"]) == {
-        "title",
-        "project_type",
-        "idea",
-        "problem",
-        "users",
-        "features",
-        "tools",
-    }
-
+    monkeypatch.setattr(proposal_service, "REPORT_MAX_CHARS", 5_000)
+    report = ("Section. " + "The system grades viva answers. " * 120 + "LAST LINE").encode()
+    assert len(report) < 5_000
+    assert upload(client, proposal["id"], student_token, data=report).status_code == 201
     db.expire_all()
-    p = db.get(Proposal, proposal["id"])
-    assert p.title == "Smart Library Seat Finder" and p.project_type == "product_service"
-    assert p.idea_text.startswith("A mobile app that shows which library seats are free, using")
-    assert p.form_data["problem"] == "Students waste time walking around a full library."
-    assert p.form_data["users"] == "University students, Library staff"
-    assert p.form_data["features"] == ["Live seat map", "Seat booking for 30 minutes"]
-    assert p.form_data["tools"] == ["Flutter", "Firebase", "ESP32"]
-    assert p.form_data["category"] == "E-Health"  # fields the file does not have stay
+    assert db.get(Proposal, proposal["id"]).report_text.endswith("LAST LINE")
+
+    r = upload(client, proposal["id"], student_token, data=report * 2)
+    assert r.status_code == 422 and r.json()["detail"] == "report_too_long"
+
+
+def test_switching_the_input_mode(client, db, proposal, student_token, uploads):
+    pid = proposal["id"]
+    url = f"/proposals/{pid}/analyze"
+    p = db.get(Proposal, pid)
+    p.input_mode, p.status = "upload", "draft"
+    db.commit()
+    r = client.post(url, headers=auth(student_token))
+    assert r.status_code == 409 and r.json()["detail"] == "report_missing"  # no file yet
+
+    db.get(Proposal, pid).status = "analyzed"
+    db.commit()
+    r = client.patch(f"/proposals/{pid}", json={"input_mode": "form"}, headers=auth(student_token))
+    assert r.json()["input_mode"] == "form"
+    assert r.json()["status"] == "draft"  # the report no longer matches the chosen input
+    r = client.patch(f"/proposals/{pid}", json={"input_mode": "pdf"}, headers=auth(student_token))
+    assert r.status_code == 422
+    assert client.post(url, headers=auth(student_token)).status_code == 200  # form has text
 
 
 def test_upload_rules(client, db, proposal, student_token, admin_token, uploads, monkeypatch):
     pid = proposal["id"]
     assert upload(client, pid, student_token, name="idea.exe").status_code == 415
     assert upload(client, pid, student_token, data=b"").status_code == 422
-    assert upload(client, pid, student_token, data=b"   \n ").status_code == 422  # no text
+    r = upload(client, pid, student_token, data=b"   \n ")
+    assert r.status_code == 422 and r.json()["detail"] == "no_text_found"
+    # a scanned PDF gives only a page number or two: there is no text to analyse
+    r = upload(client, pid, student_token, data=b"Page 1  Page 2")
+    assert r.status_code == 422 and r.json()["detail"] == "no_text_found"
     assert upload(client, pid, admin_token).status_code == 403
     _, other_token = other_student(client, db)
     assert upload(client, pid, other_token).status_code == 404
@@ -289,6 +303,8 @@ def test_upload_rules(client, db, proposal, student_token, admin_token, uploads,
     assert upload(client, pid, student_token, data=big).status_code == 413
     assert db.scalar(select(Document.id)) is None  # nothing saved by failed uploads
     assert not [p for p in uploads.rglob("*") if p.is_file()]  # and no files left behind
+    db.expire_all()
+    assert db.get(Proposal, pid).input_mode == "form"  # failed uploads change nothing
 
 
 # ── Final Scope ──────────────────────────────────────────────────────────────
@@ -344,6 +360,8 @@ def test_final_scope_saved_with_sdgs_objectives_and_version(
         {"sdg_numbers": []},
         {"sdg_numbers": [18]},
         {"secondary_category_id": 3},
+        {"objectives": [f"Objective {n}" for n in range(21)]},
+        {"features": {"features": [{"title": f"Feature {n}"} for n in range(31)]}},
     ],
 )
 def test_final_scope_shape_is_validated(client, db, proposal, student_token, change):
@@ -354,6 +372,20 @@ def test_final_scope_shape_is_validated(client, db, proposal, student_token, cha
         headers=auth(student_token),
     )
     assert r.status_code == 422, r.text
+
+
+def test_a_whole_report_fits_the_final_scope(client, db, proposal, student_token):
+    """A real report had 21 features and 12 objectives: that must save without an error."""
+    set_status(db, proposal["id"], "analyzed")
+    scope = {
+        **SCOPE,
+        "objectives": [f"Objective {n}" for n in range(20)],
+        "features": {"features": [{"title": f"Feature {n}"} for n in range(30)]},
+    }
+    r = client.post(
+        f"/proposals/{proposal['id']}/final-scope", json=scope, headers=auth(student_token)
+    )
+    assert r.status_code == 201, r.text
 
 
 def test_final_scope_unknown_category(client, db, proposal, student_token):
