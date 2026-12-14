@@ -275,7 +275,15 @@ def analyze_proposal(
 ) -> Analysis:
     """Run the analysis for one proposal and save the Readiness Report (no commit)."""
     form, student_category, student_sdgs = _form_for_ai(proposal.form_data)
-    idea_text = proposal.idea_text or form.get("description", "") or proposal.title
+    if proposal.input_mode == "upload" and (proposal.report_text or "").strip():
+        # the students chose their uploaded report: the AI reads all of it, not the form
+        idea_text = proposal.report_text
+        form = {"title": proposal.title}
+        student_category, student_sdgs = "", []  # the form's choices belong to the form
+        if proposal.project_type:
+            form["project_type"] = proposal.project_type
+    else:
+        idea_text = proposal.idea_text or form.get("description", "") or proposal.title
     report = analyze_idea(
         idea_text,
         form,

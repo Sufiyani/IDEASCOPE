@@ -10,6 +10,10 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+# A whole proposal can list many features and objectives (one real report had 21 and 12).
+MAX_SCOPE_FEATURES = 30
+MAX_SCOPE_OBJECTIVES = 20
+
 # ── Request Schemas ──────────────────────────────────────────────────────────
 
 
@@ -37,6 +41,8 @@ class ProposalUpdate(BaseModel):
     project_type: str | None = Field(None, pattern=r"^(research|product_service)$")
     form_data: dict[str, Any] | None = None
     idea_text: str | None = Field(None, max_length=50_000)
+    # which input the analysis reads; the other one is kept but not used
+    input_mode: Literal["form", "upload"] | None = None
 
 
 class FinalScopeFeature(BaseModel):
@@ -53,7 +59,7 @@ class FinalScopeFeature(BaseModel):
 class FinalScopeFeatures(BaseModel):
     """Stored as {"features": [{title, description, source}]} in final_scopes.features."""
 
-    features: list[FinalScopeFeature] = Field(..., min_length=1, max_length=20)
+    features: list[FinalScopeFeature] = Field(..., min_length=1, max_length=MAX_SCOPE_FEATURES)
 
     @model_validator(mode="after")
     def _no_empty_or_duplicate(self) -> FinalScopeFeatures:
@@ -72,7 +78,7 @@ class FinalScopeCreate(BaseModel):
     secondary_category_id: int | None = Field(None, ge=1)
     sdg_numbers: list[int] = Field(..., min_length=1, max_length=17)
     features: FinalScopeFeatures
-    objectives: list[str] = Field(default_factory=list, max_length=10)
+    objectives: list[str] = Field(default_factory=list, max_length=MAX_SCOPE_OBJECTIVES)
 
     @field_validator("sdg_numbers")
     @classmethod
@@ -112,6 +118,9 @@ class ProposalResponse(BaseModel):
     form_data: dict[str, Any]
     idea_document_id: int | None
     idea_text: str | None
+    input_mode: str = "form"
+    # length only: the report text itself can be long and is never shown on the page
+    report_words: int = 0
     status: str
     submitted_at: datetime | None
     submitted_version: int | None = None
@@ -138,13 +147,13 @@ class DocumentResponse(BaseModel):
 
 
 class IdeaUploadResponse(BaseModel):
-    """Result of an idea file upload: the document, the extracted text length and the form
-    fields filled from the document's headings (empty when it had none)."""
+    """Result of an idea file upload: the document and how much text was read from it.
+
+    The whole text is kept as the report the analysis reads; no form field is filled."""
 
     document: DocumentResponse
     extracted_words: int
     proposal_status: str
-    filled_fields: list[str] = []
 
 
 class FinalScopeResponse(BaseModel):

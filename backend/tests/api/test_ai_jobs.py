@@ -256,3 +256,42 @@ def make_second_proposal(db, student) -> Proposal:
     db.add(proposal)
     db.commit()
     return proposal
+
+
+class RecordingProvider(MockProvider):
+    """The mock answers, and remembers what the Idea Profile call was given."""
+
+    def __init__(self):
+        self.idea_messages: list[str] = []
+
+    def complete_json(self, task, system, user, output_model, effort="medium"):
+        if task == "idea_profile":
+            self.idea_messages.append(user)
+        return super().complete_json(task, system, user, output_model, effort)
+
+
+def test_upload_mode_reads_the_whole_report_and_not_the_form(db, student_user):
+    """Two separate ways: the uploaded report or the form, never both at once."""
+    process(db, make_past_project(db))
+    proposal = make_proposal(db, student_user)
+    proposal.idea_text = "FORM IDEA TEXT"
+    proposal.form_data = {"problem": "FORM PROBLEM", "category": "E-Health", "sdgs": [3]}
+    # a long report: its last section must reach the AI too (nothing cut at 50,000 chars)
+    proposal.report_text = "Executive summary. " + "word " * 30_000 + "LAST SECTION: features."
+    proposal.input_mode = "upload"
+    db.commit()
+
+    provider = RecordingProvider()
+    jobs.analyze_proposal(db, proposal, provider, MockEmbedder())
+    message = provider.idea_messages[0]
+    assert "LAST SECTION: features." in message and "Executive summary." in message
+    assert "FORM IDEA TEXT" not in message and "FORM PROBLEM" not in message
+    assert proposal.title in message  # the title stays
+
+    proposal.input_mode = "form"  # switching back: the form again, not the report
+    proposal.status = "draft"
+    db.commit()
+    jobs.analyze_proposal(db, proposal, provider, MockEmbedder())
+    message = provider.idea_messages[1]
+    assert "FORM IDEA TEXT" in message and "FORM PROBLEM" in message
+    assert "LAST SECTION" not in message
