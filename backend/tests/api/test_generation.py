@@ -97,6 +97,31 @@ def test_unrelated_compared_projects_are_not_references(db, student_user):
     assert data.similar == []  # the literature review then says no related project was found
 
 
+def test_an_uploaded_report_brings_its_own_references(db, student_user):
+    proposal, _ = analysed_proposal(db, student_user)
+    confirm_scope(db, proposal)
+    report = (
+        "Our dental app builds on deep learning [1].\n"
+        "References\n"
+        "[1] He, K. et al. Deep Residual Learning for Image Recognition. CVPR,\n"
+        "2016.\n"
+        '[2] "ToothScan AI," Final Year Project, Batch 2022F.\n'
+    )
+    proposal.report_text = report
+    db.commit()
+    data, _, _ = generation.collect_input(db, proposal)
+    assert data.student_references == []  # form mode: the report is not read
+
+    proposal.input_mode = "upload"
+    db.commit()
+    data, _, _ = generation.collect_input(db, proposal)
+    # wrapped line joined; the past project is already reference [1] from the analysis
+    assert data.student_references == [
+        "He, K. et al. Deep Residual Learning for Image Recognition. CVPR, 2016."
+    ]
+    assert len(data.references) == 2 and "ToothScan AI" in data.references[0]
+
+
 def test_sdgs_fall_back_to_the_form_when_the_scope_has_none(db, student_user):
     proposal, _ = analysed_proposal(db, student_user)
     confirm_scope(db, proposal, sdgs=())

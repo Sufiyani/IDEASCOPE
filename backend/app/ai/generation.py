@@ -45,6 +45,7 @@ from app.ai.proposal_writer import (
 )
 from app.ai.providers.base import LLMError, LLMProvider
 from app.ai.providers.factory import get_provider
+from app.ai.report_references import extract_references, without_past_projects
 from app.docgen.gantt import DEFAULT_MILESTONES, Milestone, draw_gantt
 from app.docgen.pdf import PdfError, docx_to_pdf
 from app.docgen.proposal_doc import Diagram, Member, ProposalDocument, render_docx
@@ -240,6 +241,10 @@ def collect_input(db: Session, proposal: Proposal) -> tuple[ProposalInput, list[
         similar=_similar_refs(db, analysis),
         milestones=_milestones(db),
     )
+    if proposal.input_mode == "upload" and proposal.report_text:
+        data.student_references = without_past_projects(
+            extract_references(proposal.report_text), [s.title for s in data.similar]
+        )
     return data, members, analysis
 
 
@@ -372,7 +377,7 @@ def _defense_request(db, proposal, analysis, data, parts) -> DefenseInput:
         features=[(f.title, f.distinctive) for f in parts.features],
         methodology=parts.texts["methodology"],
         tools=[t.name for t in parts.tools],
-        constraints=data.profile.constraints,
+        constraints=data.constraints,
         score=float(analysis.score),
         band=analysis.band,
         similar=[(s.title, s.matched + s.partial) for s in data.similar],
