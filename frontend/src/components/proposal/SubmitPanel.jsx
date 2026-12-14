@@ -66,7 +66,16 @@ function DecisionCard({ decision }) {
         </Alert>
       )}
       {decision.decision === 'disapproved' && (
-        <Alert severity="info">Talk to your supervisor. Your group can start a new idea.</Alert>
+        <Alert
+          severity="info"
+          action={
+            <Button component={RouterLink} to="/idea" color="inherit" size="small">
+              Start a new idea
+            </Button>
+          }
+        >
+          Talk to your supervisor. Your group can start a new idea.
+        </Alert>
       )}
     </Box>
   );

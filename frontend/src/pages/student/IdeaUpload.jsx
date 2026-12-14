@@ -3,6 +3,8 @@
 //  - upload a report or proposal (PDF/DOCX/TXT): the AI reads all of it; no box is filled.
 // The chosen tab is the only input the analysis reads; the other one is kept, not used.
 // Analyze queues the AI analysis; the page waits and opens the report.
+// After the committee disapproves an idea, 'Start a new idea' opens an empty page: the
+// next save creates a new proposal and the old one stays in the records.
 import { useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import {
@@ -28,10 +30,12 @@ import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
+import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
 import useMyProposal from '../../hooks/useMyProposal';
 import {
   analyzeProposal,
   createProposal,
+  getDecision,
   getProposal,
   listIdeaFiles,
   updateProposal,
@@ -129,6 +133,9 @@ export default function IdeaUpload() {
   const [mode, setMode] = useState('form');
   const [reportName, setReportName] = useState('');
   const [titleError, setTitleError] = useState(false);
+  // the disapproved idea the group is moving on from, and the committee's remark on it
+  const [previous, setPrevious] = useState(null);
+  const [remark, setRemark] = useState('');
   const fileInput = useRef(null);
   const titleInput = useRef(null);
 
@@ -143,6 +150,13 @@ export default function IdeaUpload() {
       setProposal(loaded);
       setForm(fromProposal(loaded));
       setMode(loaded.input_mode || 'form');
+      setPrevious(null);
+      setRemark('');
+      if (loaded.status === 'disapproved') {
+        getDecision(loaded.id)
+          .then((d) => setRemark(d.comments || ''))
+          .catch(() => {});
+      }
       if (loaded.idea_document_id) {
         listIdeaFiles(loaded.id)
           .then((files) => setReportName(files[0]?.file_name || ''))
@@ -191,6 +205,19 @@ export default function IdeaUpload() {
     setForm({ ...form, [key]: e.target.value });
     setDirty(true);
     if (key === 'title') setTitleError(false);
+  };
+
+  // leave the disapproved idea: an empty page; the next save creates a new proposal
+  const startNewIdea = () => {
+    setPrevious(proposal);
+    setProposal(null);
+    setForm(emptyForm);
+    setMode('form');
+    setReportName('');
+    setDirty(false);
+    setError('');
+    setNotice('');
+    setTitleError(false);
   };
 
   const needTitle = () => {
@@ -336,7 +363,38 @@ export default function IdeaUpload() {
           </CardContent>
         </Card>
       )}
-      {!editable && status !== 'analyzing' && (
+      {status === 'disapproved' && (
+        <Alert
+          severity="warning"
+          data-testid="disapproved-notice"
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              startIcon={<RestartAltOutlined />}
+              onClick={startNewIdea}
+            >
+              Start a new idea
+            </Button>
+          }
+        >
+          Your idea "{proposal.title}" was not approved by the FYP committee.
+          {remark && (
+            <>
+              {' '}
+              Committee remark: <em>{remark}</em>
+            </>
+          )}{' '}
+          Talk to your supervisor, then start a new idea.
+        </Alert>
+      )}
+      {previous && !proposal && (
+        <Alert severity="info" data-testid="new-idea-notice">
+          You are starting a new idea. Your previous idea "{previous.title}" stays in the records.
+          Give a title, then fill in the form or upload your report.
+        </Alert>
+      )}
+      {!editable && status !== 'analyzing' && status !== 'disapproved' && (
         <Alert
           severity="info"
           action={

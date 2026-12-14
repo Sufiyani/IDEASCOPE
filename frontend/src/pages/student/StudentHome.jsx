@@ -45,7 +45,11 @@ const NEXT = {
     'Major revision: update your Final Scope and generate a new proposal.',
     '/final-scope',
   ],
-  disapproved: [7, 'Your proposal was not approved. Talk to your supervisor.', '/proposal'],
+  disapproved: [
+    1,
+    'Your proposal was not approved. Talk to your supervisor and start a new idea.',
+    '/idea',
+  ],
 };
 
 export default function StudentHome() {
