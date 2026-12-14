@@ -4,13 +4,16 @@ Two Claude calls, each checked by code afterwards:
 
 1. proposal_sections (effort high): background, literature review, problem
    statement, one description per Final Scope feature, tools and methodology.
-   The literature review may cite only the numbered references that code built
-   from the compared past projects; any other [n] is removed.
+   The text may cite only the numbered references that code built: the compared
+   past projects, then (upload mode) the entries of the student's own reference
+   list, copied from the report by code. Any other [n] is removed.
 2. project_plan (effort medium): tasks with weeks and owners for the Gantt
    chart. Code clamps weeks to the FYP period and keeps only real member names.
 
 Feature titles, the reference list, ticks and the member table never come from
-the LLM: code takes them from the Final Scope, the analysis and the group.
+the LLM: code takes them from the Final Scope, the analysis, the report and the
+group. Team size and project length are not passed on from the Idea Profile
+(see project_constraints): the group and the SSUET calendar decide them.
 Diagrams are made separately (app.ai.diagrams).
 """
 
@@ -78,6 +81,36 @@ class ProposalInput:
     form: dict[str, str] = field(default_factory=dict)
     similar: list[SimilarProjectRef] = field(default_factory=list)
     milestones: list[Milestone] = field(default_factory=lambda: list(DEFAULT_MILESTONES))
+    student_references: list[str] = field(default_factory=list)  # from an uploaded report
+
+    @property
+    def references(self) -> list[str]:
+        """The numbered reference list: compared past projects first, then the student's own."""
+        return [s.reference for s in self.similar] + list(self.student_references)
+
+    @property
+    def constraints(self) -> list[str]:
+        return project_constraints(self.profile.constraints)
+
+
+# A report can say "team of three members" or "30-week timeline" (sometimes from
+# placeholders). The member table comes from the group and the schedule from the
+# SSUET milestones, so these constraints would only contradict them.
+TEAM_SIZE = re.compile(
+    r"\b(?:team|group)\b.*\b(?:members?|students?|people|persons?)\b"
+    r"|\b(?:\d+|one|two|three|four|five|six)[- ](?:members?|students?|persons?)\b",
+    re.IGNORECASE,
+)
+DURATION = re.compile(
+    r"\b(?:\d+|one|two|three|four|five|six|eight|ten|twelve)\s*[- ]?\s*"
+    r"(?:weeks?|months?|semesters?|years?)\b|\btimeline\b",
+    re.IGNORECASE,
+)
+
+
+def project_constraints(constraints: list[str]) -> list[str]:
+    """The profile's constraints without team size and project length."""
+    return [c for c in constraints if not TEAM_SIZE.search(c) and not DURATION.search(c)]
 
 
 # ── LLM output models ────────────────────────────────────────────────────────
@@ -272,7 +305,7 @@ def build_sections_message(data: ProposalInput) -> str:
         f"- Method: {p.method or '(not given)'}",
         f"- Data: {p.data or '(not given)'}",
         f"- Technologies mentioned: {', '.join(p.technologies) or '(none)'}",
-        f"- Constraints: {'; '.join(p.constraints) or '(none)'}",
+        f"- Constraints: {'; '.join(data.constraints) or '(none)'}",
         "",
         "Form answers:",
         _lines([f"{k}: {v}" for k, v in data.form.items()]),
@@ -287,6 +320,11 @@ def build_sections_message(data: ProposalInput) -> str:
             parts.append(f"    already has: {'; '.join(s.matched)}")
         if s.partial:
             parts.append(f"    partly has: {'; '.join(s.partial)}")
+    if data.student_references:
+        parts += ["", "The student's own references, from their report (cite as [n]):"]
+        first = len(data.similar) + 1
+        for i, ref in enumerate(data.student_references, start=first):
+            parts.append(f"[{i}] {ref}")
     return "\n".join(parts)
 
 
@@ -304,7 +342,7 @@ def build_plan_message(data: ProposalInput, sections: ProposalSections) -> str:
             "Methodology summary:",
             " ".join(sections.methodology)[:2500],
             "",
-            f"Constraints: {'; '.join(data.profile.constraints) or '(none)'}",
+            f"Constraints: {'; '.join(data.constraints) or '(none)'}",
             f"Uses data or AI models: {data.profile.data or 'not stated'}",
             "",
             "SSUET milestones (weeks from the FYP start):",
@@ -410,7 +448,7 @@ class SectionParts:
 
 def section_parts(data: ProposalInput, sections: ProposalSections) -> SectionParts:
     notes = []
-    references = [s.reference for s in data.similar]
+    references = data.references
     texts = {}
     for name in ("background", "literature", "problem", "methodology"):
         cleaned, removed = clean_citations(getattr(sections, name), len(references))
@@ -433,7 +471,7 @@ def build_written(data: ProposalInput, parts: SectionParts, plan: ProjectPlan) -
         methodology=parts.texts["methodology"],
         planning_intro=plan.planning_intro.strip(),
         schedule=clean_plan(plan, data.members, data.milestones),
-        references=[s.reference for s in data.similar],
+        references=data.references,
         notes=parts.notes,
     )
 

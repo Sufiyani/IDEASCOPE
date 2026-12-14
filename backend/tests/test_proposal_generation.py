@@ -17,8 +17,10 @@ from app.ai.proposal_writer import (
     PlanTask,
     ProjectPlan,
     ProposalInput,
+    ProposalSections,
     ScopeFeature,
     SimilarProjectRef,
+    build_plan_message,
     build_sections_message,
     check_written,
     clean_citations,
@@ -120,6 +122,45 @@ def test_write_proposal_with_the_mock_provider():
     written, _ = write_proposal(proposal_input(similar=False), MockProvider())
     assert not any("[1]" in p for p in written.literature)
     assert written.notes and "literature" in written.notes[0]
+
+
+def test_student_references_follow_the_past_projects():
+    data = proposal_input()
+    data.student_references = ["Lewis, P. et al. Retrieval-Augmented Generation. 2020."]
+    message = build_sections_message(data)
+    assert "[1] ToothScan AI (Batch 2022F)" in message
+    assert "own references, from their report (cite as [n]):\n[2] Lewis, P." in message
+    written, _ = write_proposal(data, MockProvider())
+    assert len(written.references) == 2
+    assert written.references[1] == "Lewis, P. et al. Retrieval-Augmented Generation. 2020."
+    # [2] is a real reference now, so it is kept; [3] is still removed
+    text, removed = clean_citations(["RAG [2] and more [3]."], len(data.references))
+    assert text == ["RAG [2] and more."] and removed == [3]
+
+
+def test_team_size_and_project_length_never_reach_the_writer():
+    data = proposal_input()
+    data.profile = IdeaProfile.example().model_copy(
+        update={
+            "constraints": [
+                "Team of three members",
+                "Proposed 30-week development timeline",
+                "Must finish within two semesters",
+                "Group has 2 students",
+                "Only free API tiers can be used",
+                "Answers within about 15 seconds",
+            ]
+        }
+    )
+    assert data.constraints == [
+        "Only free API tiers can be used",
+        "Answers within about 15 seconds",
+    ]
+    message = build_sections_message(data)
+    assert "three members" not in message and "30-week" not in message
+    assert "Only free API tiers can be used" in message
+    plan_message = build_plan_message(data, ProposalSections.example())
+    assert "three members" not in plan_message and "30-week" not in plan_message
 
 
 # ── diagrams ─────────────────────────────────────────────────────────────────
