@@ -6,7 +6,7 @@ import SearchOffOutlined from '@mui/icons-material/SearchOffOutlined';
 export default function NotFound() {
   return (
     <Box sx={{ display: 'grid', justifyItems: 'center', gap: 2, py: 8, textAlign: 'center' }}>
-      <SearchOffOutlined sx={{ fontSize: 56, color: 'text.secondary' }} />
+      <SearchOffOutlined sx={{ fontSize: '3.5rem', color: 'text.secondary' }} />
       <Typography variant="h5" sx={{ fontWeight: 700 }}>
         Page not found
       </Typography>

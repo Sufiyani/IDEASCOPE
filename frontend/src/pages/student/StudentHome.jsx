@@ -170,7 +170,7 @@ function Progress({ step }) {
             <Typography
               key={label}
               sx={{
-                fontSize: 12,
+                fontSize: '0.75rem',
                 color: i < step ? 'primary.dark' : i === step ? 'text.primary' : '#6B6D7C',
                 fontWeight: i < step ? 600 : i === step ? 700 : 400,
               }}
@@ -180,7 +180,9 @@ function Progress({ step }) {
             </Typography>
           ))}
         </Box>
-        <Typography sx={{ display: { xs: 'block', sm: 'none' }, fontSize: 13, fontWeight: 600 }}>
+        <Typography
+          sx={{ display: { xs: 'block', sm: 'none' }, fontSize: '0.8125rem', fontWeight: 600 }}
+        >
           {step >= STEPS.length ? 'All steps done' : `Now: ${STEPS[step]}`}
         </Typography>
       </CardContent>
@@ -209,13 +211,13 @@ function NextStep({ next }) {
           <AssessmentOutlined />
         </Box>
         <Box sx={{ flex: '1 1 260px', display: 'grid', gap: 1 }}>
-          <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'primary.main' }}>
+          <Typography sx={{ fontSize: '0.8125rem', fontWeight: 600, color: 'primary.main' }}>
             Next step
           </Typography>
-          <Typography component="h2" variant="h6" sx={{ fontSize: 21 }}>
+          <Typography component="h2" variant="h6" sx={{ fontSize: '1.3125rem' }}>
             {heading}
           </Typography>
-          <Typography sx={{ fontSize: 15, lineHeight: 1.55, color: 'text.secondary' }}>
+          <Typography sx={{ fontSize: '0.9375rem', lineHeight: 1.55, color: 'text.secondary' }}>
             {text}
           </Typography>
           <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap', mt: 0.75 }}>
@@ -246,18 +248,18 @@ function Similarity({ report }) {
     <Card component="section">
       <CardContent sx={{ display: 'grid', gap: 1.5 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.secondary' }}>
+          <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, color: 'text.secondary' }}>
             Similarity score
           </Typography>
           <BandChip band={report.band} />
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
           <Typography
-            sx={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1 }}
+            sx={{ fontSize: '2.75rem', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1 }}
           >
             {Math.round(report.score)}
           </Typography>
-          <Typography sx={{ fontSize: 15, color: '#6B6D7C' }}>/ 100</Typography>
+          <Typography sx={{ fontSize: '0.9375rem', color: '#6B6D7C' }}>/ 100</Typography>
         </Box>
         <Box sx={{ height: 6, borderRadius: 3, bgcolor: '#ECECF3' }}>
           <Box
@@ -269,7 +271,7 @@ function Similarity({ report }) {
             }}
           />
         </Box>
-        <Typography sx={{ fontSize: 13, lineHeight: 1.5, color: 'text.secondary' }}>
+        <Typography sx={{ fontSize: '0.8125rem', lineHeight: 1.5, color: 'text.secondary' }}>
           Lower is better.
           {report.no_similar_project && ' No closely related past project was found.'}
           {!report.no_similar_project && closest && ` Closest: ${closest.title}`}
@@ -288,7 +290,7 @@ function Team({ group }) {
   return (
     <Card component="section">
       <CardContent sx={{ display: 'grid', gap: 1.5 }}>
-        <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700 }}>
+        <Typography component="h2" sx={{ fontSize: '1rem', fontWeight: 700 }}>
           {group.name}
         </Typography>
         <Box sx={{ display: 'grid', gap: 1.25 }}>
@@ -300,7 +302,7 @@ function Team({ group }) {
                   sx={{
                     width: 30,
                     height: 30,
-                    fontSize: 12,
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     bgcolor: bg,
                     color: fg,
@@ -308,11 +310,11 @@ function Team({ group }) {
                 >
                   {initials(m.full_name)}
                 </Avatar>
-                <Typography noWrap sx={{ fontSize: 14, minWidth: 0 }}>
+                <Typography noWrap sx={{ fontSize: '0.875rem', minWidth: 0 }}>
                   {m.full_name}
                 </Typography>
                 {m.user_id === group.leader_id && (
-                  <Typography sx={{ ml: 'auto', fontSize: 12, color: '#6B6D7C' }}>
+                  <Typography sx={{ ml: 'auto', fontSize: '0.75rem', color: '#6B6D7C' }}>
                     Leader
                   </Typography>
                 )}
@@ -323,7 +325,7 @@ function Team({ group }) {
         <Link
           component={RouterLink}
           to="/group"
-          sx={{ fontSize: 14, fontWeight: 600 }}
+          sx={{ fontSize: '0.875rem', fontWeight: 600 }}
           underline="hover"
         >
           Manage group →
@@ -338,12 +340,14 @@ function Updates({ items }) {
   return (
     <Card component="section" sx={{ gridColumn: { md: 'span 2' } }}>
       <CardContent sx={{ display: 'grid', gap: 1.5 }}>
-        <Typography component="h2" sx={{ fontSize: 16, fontWeight: 700 }}>
+        <Typography component="h2" sx={{ fontSize: '1rem', fontWeight: 700 }}>
           Recent updates
         </Typography>
         {items === null && <CircularProgress size={20} />}
         {items?.length === 0 && (
-          <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>No updates yet.</Typography>
+          <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+            No updates yet.
+          </Typography>
         )}
         {items?.slice(0, 4).map((n) => (
           <Box
@@ -353,7 +357,7 @@ function Updates({ items }) {
               display: 'flex',
               gap: 1.5,
               alignItems: 'center',
-              fontSize: 14,
+              fontSize: '0.875rem',
               cursor: n.link ? 'pointer' : 'default',
             }}
           >
@@ -369,14 +373,14 @@ function Updates({ items }) {
                 flex: 'none',
               }}
             >
-              <NotificationsNoneOutlined sx={{ fontSize: 17 }} />
+              <NotificationsNoneOutlined sx={{ fontSize: '1.0625rem' }} />
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontSize: 14, fontWeight: n.read_at ? 400 : 600 }}>
+              <Typography sx={{ fontSize: '0.875rem', fontWeight: n.read_at ? 400 : 600 }}>
                 {n.title}
               </Typography>
             </Box>
-            <Typography sx={{ fontSize: 13, color: '#6B6D7C', flex: 'none' }}>
+            <Typography sx={{ fontSize: '0.8125rem', color: '#6B6D7C', flex: 'none' }}>
               {ago(n.created_at)}
             </Typography>
           </Box>
@@ -416,11 +420,11 @@ export default function StudentHome() {
   return (
     <Box sx={{ display: 'grid', gap: 2.75 }}>
       <Box>
-        <Typography variant="h4" component="h1" sx={{ fontSize: 28 }}>
+        <Typography variant="h4" component="h1" sx={{ fontSize: '1.75rem' }}>
           {greeting()}, {user.full_name.split(' ')[0]}
         </Typography>
         {state !== 'loading' && state !== 'error' && (
-          <Typography sx={{ mt: 0.75, fontSize: 15, color: 'text.secondary' }}>
+          <Typography sx={{ mt: 0.75, fontSize: '0.9375rem', color: 'text.secondary' }}>
             {subtitle}
           </Typography>
         )}

@@ -107,7 +107,7 @@ export default function Settings() {
   };
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, maxWidth: 760 }}>
+    <Box sx={{ display: 'grid', gap: 2 }}>
       <PageHeader
         title="Settings"
         subtitle="System settings used by groups, the Excel import and proposal generation."
@@ -119,7 +119,15 @@ export default function Settings() {
       )}
       {error && <Alert severity="error">{error}</Alert>}
       <Card>
-        <CardContent sx={{ display: 'grid', gap: 2.5 }}>
+        <CardContent
+          sx={{
+            display: 'grid',
+            gap: 2.5,
+            alignItems: 'start',
+            // the three numbers side by side from tablet width up
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' },
+          }}
+        >
           {NUMBERS.map((n) => (
             <TextField
               key={n.key}
@@ -147,7 +155,7 @@ export default function Settings() {
               sx={{
                 display: 'grid',
                 gap: 1,
-                gridTemplateColumns: 'minmax(0, 1fr) 100px auto',
+                gridTemplateColumns: 'minmax(0, 1fr) 6.5rem auto',
                 alignItems: 'center',
               }}
             >

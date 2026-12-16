@@ -9,7 +9,8 @@ import Sidebar, { pageTitle } from '../../components/Sidebar';
 import NotificationBell from '../../components/NotificationBell';
 import { getMyGroup } from '../../api/groups';
 
-const DRAWER = 248;
+// sidebar width grows with the root font size (248px on laptops)
+const DRAWER = '15.5rem';
 
 export default function DashboardFrame() {
   const { user, signOut } = useAuth();
@@ -79,7 +80,9 @@ export default function DashboardFrame() {
           elevation={0}
           sx={{ borderBottom: 1, borderColor: 'divider' }}
         >
-          <Toolbar sx={{ gap: 1.5, minHeight: { xs: 60, sm: 60 }, px: { xs: 2, md: 4 } }}>
+          <Toolbar
+            sx={{ gap: 1.5, minHeight: { xs: '3.75rem', sm: '3.75rem' }, px: { xs: 2, md: 4 } }}
+          >
             <IconButton
               aria-label="Open menu"
               edge="start"
@@ -95,7 +98,11 @@ export default function DashboardFrame() {
             >
               <Typography
                 noWrap
-                sx={{ fontSize: 14, color: '#6B6D7C', display: { xs: 'none', sm: 'block' } }}
+                sx={{
+                  fontSize: '0.875rem',
+                  color: '#6B6D7C',
+                  display: { xs: 'none', sm: 'block' },
+                }}
               >
                 {first}
               </Typography>
@@ -107,7 +114,7 @@ export default function DashboardFrame() {
                   >
                     /
                   </Typography>
-                  <Typography noWrap sx={{ fontSize: 14, fontWeight: 600 }}>
+                  <Typography noWrap sx={{ fontSize: '0.875rem', fontWeight: 600 }}>
                     {title}
                   </Typography>
                 </>
@@ -124,7 +131,7 @@ export default function DashboardFrame() {
             flexGrow: 1,
             minWidth: 0,
             width: '100%',
-            maxWidth: 1180,
+            maxWidth: '110rem', // only very wide monitors leave a margin
             boxSizing: 'border-box',
           }}
         >

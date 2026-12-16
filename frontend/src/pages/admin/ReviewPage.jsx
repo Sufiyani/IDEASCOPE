@@ -200,7 +200,7 @@ export default function ReviewPage() {
   const decided = Object.keys(DECISIONS).includes(proposal.status);
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, maxWidth: 1100 }}>
+    <Box sx={{ display: 'grid', gap: 2 }}>
       <Button
         startIcon={<ArrowBack />}
         component={RouterLink}

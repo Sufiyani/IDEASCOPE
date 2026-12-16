@@ -3,6 +3,13 @@ import { Box, Typography } from '@mui/material';
 
 /** Table columns that are left out on phones (the table must fit a 390 px screen). */
 export const HIDE_ON_PHONE = { display: { xs: 'none', sm: 'table-cell' } };
+/** Two fields side by side on large screens, one under the other on laptops and phones. */
+export const TWO_COLUMNS = {
+  display: 'grid',
+  gap: 2,
+  alignItems: 'start',
+  gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' },
+};
 /** Text shown only on phones, e.g. a hidden column's value under the first column. */
 export const PHONE_ONLY = { display: { xs: 'block', sm: 'none' } };
 

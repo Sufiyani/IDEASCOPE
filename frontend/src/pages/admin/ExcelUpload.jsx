@@ -100,7 +100,7 @@ export default function ExcelUpload() {
   const aiDone = progress && progress.in_progress === 0;
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, maxWidth: 820 }}>
+    <Box sx={{ display: 'grid', gap: 2 }}>
       <PageHeader
         title="Excel upload"
         subtitle="Add the past projects of one batch. Same format as the 2022F file: Project Title, Project Abstract, SDG and category columns."

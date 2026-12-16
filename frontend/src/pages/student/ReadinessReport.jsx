@@ -41,7 +41,7 @@ function Section({ title, action, children }) {
           direction="row"
           spacing={1}
         >
-          <Typography variant="h6" component="h2" sx={{ fontSize: 16 }}>
+          <Typography variant="h6" component="h2" sx={{ fontSize: '1rem' }}>
             {title}
           </Typography>
           {action}
@@ -230,7 +230,7 @@ export default function ReadinessReport({ proposalId, onOpenSuggestions }) {
         spacing={1.5}
       >
         <Box>
-          <Typography variant="h4" component="h1" sx={{ fontSize: 28 }}>
+          <Typography variant="h4" component="h1" sx={{ fontSize: '1.75rem' }}>
             Readiness report
           </Typography>
           <Typography variant="body2" color="text.secondary">

@@ -173,7 +173,7 @@ export default function Quotas() {
   const thisYear = new Date().getFullYear();
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, maxWidth: 1000 }}>
+    <Box sx={{ display: 'grid', gap: 2 }}>
       <PageHeader
         title="Quotas"
         subtitle="How many projects can be accepted per category and per SDG this year. Every SDG of an accepted project counts; only its primary category counts."

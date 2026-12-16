@@ -62,10 +62,16 @@ export default function NotificationBell() {
         <IconButton
           aria-label="Notifications"
           onClick={(e) => setAnchor(e.currentTarget)}
-          sx={{ width: 40, height: 40, border: 1, borderColor: 'divider', color: '#3F4150' }}
+          sx={{
+            width: '2.5rem',
+            height: '2.5rem',
+            border: 1,
+            borderColor: 'divider',
+            color: '#3F4150',
+          }}
         >
           <Badge badgeContent={data.unread} color="error" max={99}>
-            <NotificationsNoneOutlined sx={{ fontSize: 20 }} />
+            <NotificationsNoneOutlined sx={{ fontSize: '1.25rem' }} />
           </Badge>
         </IconButton>
       </Tooltip>

@@ -31,7 +31,7 @@ export function LogoMark({ size = 30 }) {
   );
 }
 
-export default function Logo({ size = 30, fontSize = 17 }) {
+export default function Logo({ size = 30, fontSize = '1.0625rem' }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
       <LogoMark size={size} />

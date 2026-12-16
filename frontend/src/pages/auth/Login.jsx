@@ -183,7 +183,7 @@ export function AuthCard({ title, subtitle, children, aside = null }) {
           py: 4,
         }}
       >
-        <Logo size={34} fontSize={19} />
+        <Logo size={34} fontSize="1.1875rem" />
         <Box
           sx={{
             my: 'auto',
@@ -198,12 +198,14 @@ export function AuthCard({ title, subtitle, children, aside = null }) {
           <Box sx={{ display: 'grid', gap: 1 }}>
             <Typography
               component="h1"
-              sx={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em' }}
+              sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.03em' }}
             >
               {title}
             </Typography>
             {subtitle && (
-              <Typography sx={{ fontSize: 15, color: 'text.secondary' }}>{subtitle}</Typography>
+              <Typography sx={{ fontSize: '0.9375rem', color: 'text.secondary' }}>
+                {subtitle}
+              </Typography>
             )}
           </Box>
           {children}
@@ -214,7 +216,7 @@ export function AuthCard({ title, subtitle, children, aside = null }) {
             flexWrap: 'wrap',
             justifyContent: 'space-between',
             gap: 1,
-            fontSize: 13,
+            fontSize: '0.8125rem',
             color: 'text.secondary',
           }}
         >
@@ -303,7 +305,7 @@ export default function Login() {
         <Button type="submit" variant="contained" size="large" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
-        <Typography sx={{ fontSize: 13, lineHeight: 1.55, color: 'text.secondary' }}>
+        <Typography sx={{ fontSize: '0.8125rem', lineHeight: 1.55, color: 'text.secondary' }}>
           First time here? Use the temporary password from your FYP admin; you set your own right
           after. Forgot it? Ask the FYP admin.
         </Typography>

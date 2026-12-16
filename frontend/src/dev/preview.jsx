@@ -35,7 +35,7 @@ function Preview() {
       }}
     >
       <Box component="nav" sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', p: 2 }}>
-        <Typography sx={{ fontWeight: 700, fontSize: 18, mb: 0.5 }}>IdeaScope</Typography>
+        <Typography sx={{ fontWeight: 700, fontSize: '1.125rem', mb: 0.5 }}>IdeaScope</Typography>
         <Typography variant="caption" sx={{ opacity: 0.7 }}>
           Screen preview · sample data
         </Typography>

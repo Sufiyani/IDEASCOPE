@@ -47,7 +47,7 @@ function Block({ title, action, children }) {
           direction="row"
           spacing={1}
         >
-          <Typography variant="h6" sx={{ fontSize: 16, fontWeight: 600 }}>
+          <Typography variant="h6" sx={{ fontSize: '1rem', fontWeight: 600 }}>
             {title}
           </Typography>
           {action}
@@ -215,7 +215,7 @@ export default function ReviewAIPanel({ proposalId }) {
       >
         <Block title="Similarity" action={<BandChip band={data.band} />}>
           <Stack spacing={1.5}>
-            <ScoreNumber score={data.score} fontSize={44} />
+            <ScoreNumber score={data.score} fontSize="2.75rem" />
             <Typography variant="body2">
               {data.no_similar_project ? (
                 'No closely related past project.'

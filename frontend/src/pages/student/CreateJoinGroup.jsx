@@ -30,7 +30,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { addMember, createGroup, getMyGroup, removeMember } from '../../api/groups';
 import { getSettingValue } from '../../api/settings';
 import { errorCode } from '../../api/client';
-import { PageHeader, messageFor } from '../../components/FormFields';
+import { PageHeader, TWO_COLUMNS, messageFor } from '../../components/FormFields';
 
 const MESSAGES = {
   student_not_found:
@@ -103,7 +103,7 @@ export default function CreateJoinGroup() {
 
   if (state === 'none') {
     return (
-      <Box sx={{ display: 'grid', gap: 2, maxWidth: 760 }}>
+      <Box sx={{ display: 'grid', gap: 2 }}>
         <PageHeader title="My group" subtitle="Your FYP group (up to 4 students)." />
         {error && <Alert severity="error">{error}</Alert>}
         <Box
@@ -167,7 +167,7 @@ export default function CreateJoinGroup() {
   const full = group.members.length >= maxSize;
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, maxWidth: 760 }}>
+    <Box sx={{ display: 'grid', gap: 2 }}>
       <PageHeader title="My group" subtitle={`${group.name} · batch ${group.batch}`} />
       {notice && (
         <Alert severity="success" onClose={() => setNotice('')}>
@@ -176,103 +176,105 @@ export default function CreateJoinGroup() {
       )}
       {error && <Alert severity="error">{error}</Alert>}
 
-      <Card>
-        <CardContent sx={{ display: 'grid', gap: 1 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="h6">Members</Typography>
-            <Chip
-              size="small"
-              label={`${group.members.length} / ${maxSize}`}
-              color={full ? 'warning' : 'default'}
-            />
-          </Box>
-          <List disablePadding>
-            {group.members.map((m) => {
-              const self = m.user_id === user?.id;
-              const canRemove = isLeader || self;
-              return (
-                <ListItem
-                  key={m.user_id}
-                  divider
-                  secondaryAction={
-                    canRemove && (
-                      <Tooltip title={self ? 'Leave the group' : 'Remove from the group'}>
-                        <IconButton edge="end" onClick={() => setConfirm(m)} disabled={busy}>
-                          <PersonRemoveOutlined />
-                        </IconButton>
-                      </Tooltip>
-                    )
-                  }
-                >
-                  <ListItemAvatar>
-                    <Avatar sx={{ bgcolor: m.is_leader ? 'primary.main' : 'secondary.main' }}>
-                      {initials(m.full_name)}
-                    </Avatar>
-                  </ListItemAvatar>
-                  <ListItemText
-                    primary={
-                      <Box
-                        component="span"
-                        sx={{ display: 'inline-flex', gap: 1, alignItems: 'center' }}
-                      >
-                        {m.full_name}
-                        {self && <Chip size="small" label="You" variant="outlined" />}
-                        {m.is_leader && (
-                          <Chip
-                            size="small"
-                            color="primary"
-                            icon={<StarRounded />}
-                            label="Leader"
-                          />
-                        )}
-                      </Box>
-                    }
-                    secondary={m.roll_no || m.username}
-                  />
-                </ListItem>
-              );
-            })}
-          </List>
-        </CardContent>
-      </Card>
-
-      {isLeader ? (
+      <Box sx={TWO_COLUMNS}>
         <Card>
-          <CardContent
-            component="form"
-            sx={{ display: 'grid', gap: 2 }}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const value = roll.trim().toUpperCase();
-              if (await run(() => addMember(group.id, value), `${value} added to the group.`))
-                setRoll('');
-            }}
-          >
-            <Typography variant="h6">Add a member</Typography>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              <TextField
+          <CardContent sx={{ display: 'grid', gap: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography variant="h6">Members</Typography>
+              <Chip
                 size="small"
-                label="Roll number"
-                placeholder="2023F-BSE-062"
-                value={roll}
-                onChange={(e) => setRoll(e.target.value)}
-                disabled={full}
-                sx={{ flex: '1 1 220px' }}
+                label={`${group.members.length} / ${maxSize}`}
+                color={full ? 'warning' : 'default'}
               />
-              <Button type="submit" variant="contained" disabled={busy || full || !roll.trim()}>
-                Add
-              </Button>
             </Box>
-            {full && (
-              <Typography variant="body2" color="text.secondary">
-                The group is full.
-              </Typography>
-            )}
+            <List disablePadding>
+              {group.members.map((m) => {
+                const self = m.user_id === user?.id;
+                const canRemove = isLeader || self;
+                return (
+                  <ListItem
+                    key={m.user_id}
+                    divider
+                    secondaryAction={
+                      canRemove && (
+                        <Tooltip title={self ? 'Leave the group' : 'Remove from the group'}>
+                          <IconButton edge="end" onClick={() => setConfirm(m)} disabled={busy}>
+                            <PersonRemoveOutlined />
+                          </IconButton>
+                        </Tooltip>
+                      )
+                    }
+                  >
+                    <ListItemAvatar>
+                      <Avatar sx={{ bgcolor: m.is_leader ? 'primary.main' : 'secondary.main' }}>
+                        {initials(m.full_name)}
+                      </Avatar>
+                    </ListItemAvatar>
+                    <ListItemText
+                      primary={
+                        <Box
+                          component="span"
+                          sx={{ display: 'inline-flex', gap: 1, alignItems: 'center' }}
+                        >
+                          {m.full_name}
+                          {self && <Chip size="small" label="You" variant="outlined" />}
+                          {m.is_leader && (
+                            <Chip
+                              size="small"
+                              color="primary"
+                              icon={<StarRounded />}
+                              label="Leader"
+                            />
+                          )}
+                        </Box>
+                      }
+                      secondary={m.roll_no || m.username}
+                    />
+                  </ListItem>
+                );
+              })}
+            </List>
           </CardContent>
         </Card>
-      ) : (
-        <Alert severity="info">Only the group leader adds or removes members.</Alert>
-      )}
+
+        {isLeader ? (
+          <Card>
+            <CardContent
+              component="form"
+              sx={{ display: 'grid', gap: 2 }}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const value = roll.trim().toUpperCase();
+                if (await run(() => addMember(group.id, value), `${value} added to the group.`))
+                  setRoll('');
+              }}
+            >
+              <Typography variant="h6">Add a member</Typography>
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                <TextField
+                  size="small"
+                  label="Roll number"
+                  placeholder="2023F-BSE-062"
+                  value={roll}
+                  onChange={(e) => setRoll(e.target.value)}
+                  disabled={full}
+                  sx={{ flex: '1 1 220px' }}
+                />
+                <Button type="submit" variant="contained" disabled={busy || full || !roll.trim()}>
+                  Add
+                </Button>
+              </Box>
+              {full && (
+                <Typography variant="body2" color="text.secondary">
+                  The group is full.
+                </Typography>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <Alert severity="info">Only the group leader adds or removes members.</Alert>
+        )}
+      </Box>
 
       <Dialog open={Boolean(confirm)} onClose={() => setConfirm(null)}>
         <DialogTitle>
