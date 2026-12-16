@@ -25,21 +25,13 @@ const MESSAGES = {
   network: 'The server cannot be reached. Check your internet connection.',
 };
 
-function LoginAside() {
-  // what the app really does, in order; no sample numbers or project names
-  const steps = [
-    [
-      '01',
-      'Readiness report',
-      'Similar past projects, and which of your features were already built.',
-    ],
-    ['02', 'AI suggestions', 'Features that make your idea different. You choose which to keep.'],
-    ['03', 'Full SSUET proposal', 'Word and PDF in the official format, ready to submit.'],
-  ];
+/** Tinted panel on the right of the pages before login (hidden on phones). Sizes grow with
+ * the screen: clamp(smallest, grows with width, largest). */
+export function AuthAside({ label, children }) {
   return (
     <Box
       component="aside"
-      aria-label="What IdeaScope does"
+      aria-label={label}
       sx={{
         display: { xs: 'none', md: 'flex' },
         flex: '1 1 480px',
@@ -52,35 +44,70 @@ function LoginAside() {
         justifyContent: 'center',
       }}
     >
+      {children}
+    </Box>
+  );
+}
+
+/** Big headline of a side panel; `highlight` is the part shown in the accent colour. */
+export function AsideTitle({ children, highlight, after = '' }) {
+  return (
+    <Typography
+      component="h2"
+      sx={{
+        fontSize: 'clamp(40px, 4.4vw, 84px)',
+        lineHeight: 1.05,
+        fontWeight: 700,
+        letterSpacing: '-0.045em',
+        color: '#1E1B4B',
+      }}
+    >
+      {children}{' '}
+      <Box component="span" sx={{ color: 'primary.main' }}>
+        {highlight}
+      </Box>
+      {after}
+    </Typography>
+  );
+}
+
+export function AsideText({ children }) {
+  return (
+    <Typography
+      sx={{
+        fontSize: 'clamp(16px, 1.35vw, 22px)',
+        lineHeight: 1.55,
+        color: '#3F4150',
+        maxWidth: '34em',
+      }}
+    >
+      {children}
+    </Typography>
+  );
+}
+
+function LoginAside() {
+  // what the app really does, in order; no sample numbers or project names
+  const steps = [
+    [
+      '01',
+      'Readiness report',
+      'Similar past projects, and which of your features were already built.',
+    ],
+    ['02', 'AI suggestions', 'Features that make your idea different. You choose which to keep.'],
+    ['03', 'Full SSUET proposal', 'Word and PDF in the official format, ready to submit.'],
+  ];
+  return (
+    <AuthAside label="What IdeaScope does">
       {/* sizes grow with the screen: clamp(smallest, grows with width, largest) */}
       <Box sx={{ maxWidth: 760, display: 'grid', gap: 'clamp(20px, 2.4vw, 36px)' }}>
-        <Typography
-          component="h2"
-          sx={{
-            fontSize: 'clamp(40px, 4.4vw, 84px)',
-            lineHeight: 1.05,
-            fontWeight: 700,
-            letterSpacing: '-0.045em',
-            color: '#1E1B4B',
-          }}
-        >
-          Is your FYP idea{' '}
-          <Box component="span" sx={{ color: 'primary.main' }}>
-            new enough
-          </Box>
-          ?
-        </Typography>
-        <Typography
-          sx={{
-            fontSize: 'clamp(16px, 1.35vw, 22px)',
-            lineHeight: 1.55,
-            color: '#3F4150',
-            maxWidth: '34em',
-          }}
-        >
+        <AsideTitle highlight="new enough" after="?">
+          Is your FYP idea
+        </AsideTitle>
+        <AsideText>
           IdeaScope compares your idea with past SSUET projects, suggests how to make it stronger,
           and writes the complete proposal in the official format.
-        </Typography>
+        </AsideText>
         <Box
           component="ol"
           sx={{
@@ -137,7 +164,7 @@ function LoginAside() {
           ))}
         </Box>
       </Box>
-    </Box>
+    </AuthAside>
   );
 }
 
