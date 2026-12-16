@@ -17,6 +17,7 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import { getAuditLogs } from '../../api/notifications';
 import { PageHeader } from '../../components/FormFields';
@@ -62,6 +63,7 @@ function details(d) {
 }
 
 export default function AuditLog() {
+  const phone = useMediaQuery((t) => t.breakpoints.down('sm'), { noSsr: true });
   const [action, setAction] = useState('');
   const [page, setPage] = useState(1);
   const [data, setData] = useState({ items: [], total: 0 });
@@ -115,73 +117,124 @@ export default function AuditLog() {
       <Card>
         <CardContent sx={{ display: 'grid', gap: 1 }}>
           {loading && <LinearProgress />}
-          <TableContainer sx={{ overflowX: 'auto' }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>When</TableCell>
-                  <TableCell>Who</TableCell>
-                  <TableCell>What</TableCell>
-                  <TableCell>Details</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {data.items.map((i) => (
-                  <TableRow key={i.id} hover>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      {new Date(i.created_at).toLocaleString()}
-                    </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      {i.actor}
-                      {i.actor_login && (
-                        <Typography
-                          variant="caption"
-                          color="text.secondary"
-                          sx={{ display: 'block' }}
-                        >
-                          {i.actor_login}
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        label={ACTION_TEXT[i.action] || i.action}
-                      />
-                      {i.target_id && (
-                        <Typography
-                          variant="caption"
-                          color="text.secondary"
-                          sx={{ display: 'block' }}
-                        >
-                          {i.target_type} #{i.target_id}
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ overflowWrap: 'anywhere' }}
-                      >
-                        {details(i.details)}
+          {/* phones: one block per entry; wider screens: the table */}
+          {phone && (
+            <Box sx={{ display: 'grid' }}>
+              {data.items.map((i) => (
+                <Box
+                  key={i.id}
+                  sx={{
+                    py: 1.5,
+                    borderBottom: 1,
+                    borderColor: 'divider',
+                    display: 'grid',
+                    gap: 0.5,
+                  }}
+                >
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={ACTION_TEXT[i.action] || i.action}
+                    />
+                    {i.target_id && (
+                      <Typography variant="caption" color="text.secondary">
+                        {i.target_type} #{i.target_id}
                       </Typography>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {!loading && data.items.length === 0 && (
+                    )}
+                  </Box>
+                  {details(i.details) && (
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ overflowWrap: 'anywhere' }}
+                    >
+                      {details(i.details)}
+                    </Typography>
+                  )}
+                  <Typography variant="caption" color="text.secondary">
+                    {i.actor}
+                    {i.actor_login ? ` (${i.actor_login})` : ''} ·{' '}
+                    {new Date(i.created_at).toLocaleString()}
+                  </Typography>
+                </Box>
+              ))}
+              {!loading && data.items.length === 0 && (
+                <Typography color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
+                  Nothing recorded yet.
+                </Typography>
+              )}
+            </Box>
+          )}
+          {!phone && (
+            <TableContainer sx={{ overflowX: 'auto' }}>
+              <Table size="small">
+                <TableHead>
                   <TableRow>
-                    <TableCell colSpan={4}>
-                      <Typography color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
-                        Nothing recorded yet.
-                      </Typography>
-                    </TableCell>
+                    <TableCell>When</TableCell>
+                    <TableCell>Who</TableCell>
+                    <TableCell>What</TableCell>
+                    <TableCell>Details</TableCell>
                   </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                </TableHead>
+                <TableBody>
+                  {data.items.map((i) => (
+                    <TableRow key={i.id} hover>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {new Date(i.created_at).toLocaleString()}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {i.actor}
+                        {i.actor_login && (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: 'block' }}
+                          >
+                            {i.actor_login}
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <Chip
+                          size="small"
+                          variant="outlined"
+                          label={ACTION_TEXT[i.action] || i.action}
+                        />
+                        {i.target_id && (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: 'block' }}
+                          >
+                            {i.target_type} #{i.target_id}
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ overflowWrap: 'anywhere' }}
+                        >
+                          {details(i.details)}
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {!loading && data.items.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={4}>
+                        <Typography color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
+                          Nothing recorded yet.
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
           <Box
             sx={{
               display: 'flex',

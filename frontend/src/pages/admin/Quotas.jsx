@@ -21,7 +21,7 @@ import {
 } from '@mui/material';
 import { createQuota, getQuotaStatus, listQuotas, updateQuota } from '../../api/quotas';
 import { getSettingValue } from '../../api/settings';
-import { PageHeader } from '../../components/FormFields';
+import { HIDE_ON_PHONE, PageHeader } from '../../components/FormFields';
 
 const LEVEL = {
   ok: ['OK', 'success'],
@@ -41,11 +41,13 @@ function QuotaTable({ title, rows, idKey, label, limits, setLimit }) {
               <TableRow>
                 <TableCell>{label}</TableCell>
                 <TableCell align="right">Accepted</TableCell>
-                <TableCell align="right" sx={{ width: 120 }}>
+                <TableCell align="right" sx={{ width: { xs: 76, sm: 120 } }}>
                   Limit
                 </TableCell>
-                <TableCell align="right">Left</TableCell>
-                <TableCell>State</TableCell>
+                <TableCell align="right" sx={HIDE_ON_PHONE}>
+                  Left
+                </TableCell>
+                <TableCell sx={HIDE_ON_PHONE}>State</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -67,11 +69,13 @@ function QuotaTable({ title, rows, idKey, label, limits, setLimit }) {
                         slotProps={{
                           htmlInput: { min: 0, max: 500, style: { textAlign: 'right' } },
                         }}
-                        sx={{ width: 90 }}
+                        sx={{ width: { xs: 68, sm: 90 } }}
                       />
                     </TableCell>
-                    <TableCell align="right">{r.remaining ?? '—'}</TableCell>
-                    <TableCell>
+                    <TableCell align="right" sx={HIDE_ON_PHONE}>
+                      {r.remaining ?? '—'}
+                    </TableCell>
+                    <TableCell sx={HIDE_ON_PHONE}>
                       <Chip size="small" variant="outlined" color={color} label={text} />
                     </TableCell>
                   </TableRow>

@@ -21,7 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import { getReviewQueue } from '../../api/review';
-import { PageHeader } from '../../components/FormFields';
+import { HIDE_ON_PHONE, PageHeader, PHONE_ONLY } from '../../components/FormFields';
 import { DECISIONS, RECOMMENDATIONS, when } from '../../components/proposal/decision';
 
 const BAND = { safe: 'success', warning: 'warning', high_risk: 'error' };
@@ -72,10 +72,10 @@ export default function ReviewList() {
               <TableHead>
                 <TableRow>
                   <TableCell>Proposal</TableCell>
-                  <TableCell>Group</TableCell>
+                  <TableCell sx={HIDE_ON_PHONE}>Group</TableCell>
                   <TableCell>Similarity</TableCell>
-                  <TableCell>Category / SDGs</TableCell>
-                  <TableCell>AI recommends</TableCell>
+                  <TableCell sx={HIDE_ON_PHONE}>Category / SDGs</TableCell>
+                  <TableCell sx={HIDE_ON_PHONE}>AI recommends</TableCell>
                   <TableCell>{tab ? 'Submitted' : 'Decision'}</TableCell>
                 </TableRow>
               </TableHead>
@@ -101,8 +101,11 @@ export default function ReviewList() {
                             version {r.submitted_version}
                           </Typography>
                         )}
+                        <Typography variant="caption" color="text.secondary" sx={PHONE_ONLY}>
+                          {r.group_name}
+                        </Typography>
                       </TableCell>
-                      <TableCell>{r.group_name}</TableCell>
+                      <TableCell sx={HIDE_ON_PHONE}>{r.group_name}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         {r.band ? (
                           <Chip
@@ -115,7 +118,7 @@ export default function ReviewList() {
                           '—'
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={HIDE_ON_PHONE}>
                         {r.primary_category || '—'}
                         {r.sdgs?.length > 0 && (
                           <Typography
@@ -127,8 +130,10 @@ export default function ReviewList() {
                           </Typography>
                         )}
                       </TableCell>
-                      <TableCell>{RECOMMENDATIONS[r.recommendation] || '—'}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      <TableCell sx={HIDE_ON_PHONE}>
+                        {RECOMMENDATIONS[r.recommendation] || '—'}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
                         {r.status === 'submitted' ? (
                           when(r.submitted_at)
                         ) : (

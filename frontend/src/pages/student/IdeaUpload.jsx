@@ -459,8 +459,16 @@ export default function IdeaUpload() {
             <Tabs
               value={mode}
               onChange={(_, v) => switchMode(v)}
-              variant="scrollable"
-              allowScrollButtonsMobile
+              variant="fullWidth"
+              sx={{
+                '& .MuiTab-root': {
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  gap: { xs: 0.25, sm: 1 },
+                  px: 1,
+                  minWidth: 0,
+                },
+                '& .MuiTab-icon': { m: 0 },
+              }}
             >
               <Tab
                 value="form"

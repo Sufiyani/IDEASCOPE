@@ -16,6 +16,7 @@ import {
   TableRow,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
@@ -100,6 +101,32 @@ export function MatchChip({ status }) {
 
 /** Each student feature against one past project, with the abstract's own words as evidence. */
 export function FeatureMatrix({ rows }) {
+  const phone = useMediaQuery((t) => t.breakpoints.down('sm'), { noSsr: true });
+  if (!phone) return <FeatureTable rows={rows} />;
+  // phones: one block per feature
+  return (
+    <Box sx={{ display: 'grid', gap: 1.5 }}>
+      {rows.map((row) => (
+        <Box key={row.feature_id} sx={{ display: 'grid', gap: 0.5, justifyItems: 'start' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {row.feature_name}
+          </Typography>
+          <MatchChip status={row.status} />
+          {row.evidence && (
+            <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
+              "{row.evidence}"
+            </Typography>
+          )}
+          <Typography variant="caption" color="text.secondary">
+            {row.reason}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+function FeatureTable({ rows }) {
   return (
     <Table size="small">
       <TableHead>
@@ -153,7 +180,11 @@ function SimilarRow({ project, defaultOpen }) {
         <TableCell sx={{ fontWeight: 600 }}>{project.title}</TableCell>
         <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>
           {project.compared ? (
-            <Stack sx={{ alignItems: 'center' }} direction="row" spacing={1}>
+            <Stack
+              sx={{ alignItems: { xs: 'flex-start', sm: 'center' } }}
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={{ xs: 0.5, sm: 1 }}
+            >
               <span>{project.score.toFixed(1)}</span>
               <BandChip band={project.band} />
             </Stack>

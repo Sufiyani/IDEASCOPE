@@ -3,6 +3,7 @@
 // GET /proposals/{id}/documents and /documents/{id}/download (Member 3, Final part).
 //
 // Props: proposalId; proposalStatus (from the proposal) to know whether generation is allowed.
+import { HIDE_ON_PHONE, PHONE_ONLY } from '../../components/FormFields';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -220,7 +221,7 @@ export default function GenerateProposal({ proposalId, proposalStatus, onGenerat
                 <TableHead>
                   <TableRow>
                     <TableCell>Version</TableCell>
-                    <TableCell>Made</TableCell>
+                    <TableCell sx={HIDE_ON_PHONE}>Made</TableCell>
                     <TableCell align="right">Download</TableCell>
                   </TableRow>
                 </TableHead>
@@ -232,8 +233,11 @@ export default function GenerateProposal({ proposalId, proposalStatus, onGenerat
                           <span>v{v.version}</span>
                           {i === 0 && <Chip size="small" color="primary" label="Latest" />}
                         </Stack>
+                        <Typography variant="caption" color="text.secondary" sx={PHONE_ONLY}>
+                          {formatDate(v.created_at)}
+                        </Typography>
                       </TableCell>
-                      <TableCell>{formatDate(v.created_at)}</TableCell>
+                      <TableCell sx={HIDE_ON_PHONE}>{formatDate(v.created_at)}</TableCell>
                       <TableCell align="right">
                         <Stack sx={{ justifyContent: 'flex-end' }} direction="row" spacing={1}>
                           {v.files.docx && (

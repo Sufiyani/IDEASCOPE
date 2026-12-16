@@ -139,7 +139,10 @@ const theme = createTheme({
     },
     MuiTableCell: {
       styleOverrides: {
-        root: { borderColor: '#EEEEF4' },
+        root: ({ theme: t }) => ({
+          borderColor: '#EEEEF4',
+          [t.breakpoints.down('sm')]: { paddingLeft: 8, paddingRight: 8 },
+        }),
         head: {
           color: MUTED,
           fontWeight: 600,

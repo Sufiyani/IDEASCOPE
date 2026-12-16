@@ -146,7 +146,7 @@ const ago = (iso) => {
 function Progress({ step }) {
   return (
     <Card component="section" aria-label="Progress">
-      <CardContent sx={{ display: 'grid', gap: 1.5, overflowX: 'auto' }}>
+      <CardContent sx={{ display: 'grid', gap: 1.5 }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 0.75 }}>
           {STEPS.map((label, i) => (
             <Box
@@ -161,10 +161,9 @@ function Progress({ step }) {
         </Box>
         <Box
           sx={{
-            display: 'grid',
             gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
             gap: 0.75,
-            minWidth: 520,
+            display: { xs: 'none', sm: 'grid' },
           }}
         >
           {STEPS.map((label, i) => (
@@ -181,6 +180,9 @@ function Progress({ step }) {
             </Typography>
           ))}
         </Box>
+        <Typography sx={{ display: { xs: 'block', sm: 'none' }, fontSize: 13, fontWeight: 600 }}>
+          {step >= STEPS.length ? 'All steps done' : `Now: ${STEPS[step]}`}
+        </Typography>
       </CardContent>
     </Card>
   );
