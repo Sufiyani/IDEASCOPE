@@ -151,7 +151,7 @@ export default function FinalScope() {
   if (state === 'loading' || loading) return <CircularProgress />;
   if (!proposal || !ALLOWED.includes(proposal.status)) {
     return (
-      <Box sx={{ display: 'grid', gap: 2, maxWidth: 760 }}>
+      <Box sx={{ display: 'grid', gap: 2 }}>
         <PageHeader title="Final Scope" />
         <Alert
           severity="info"
@@ -222,7 +222,7 @@ export default function FinalScope() {
   };
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, maxWidth: 880 }}>
+    <Box sx={{ display: 'grid', gap: 2 }}>
       <PageHeader
         title="Final Scope"
         subtitle="Confirm what your project will deliver. The proposal is written from this."

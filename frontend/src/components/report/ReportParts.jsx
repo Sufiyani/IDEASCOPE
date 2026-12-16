@@ -29,7 +29,7 @@ export function BandChip({ band, size = 'small' }) {
 }
 
 /** Score out of 100 as a big number (the Theme D look). */
-export function ScoreNumber({ score, fontSize = 48 }) {
+export function ScoreNumber({ score, fontSize = '3rem' }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
       <Typography
@@ -38,7 +38,7 @@ export function ScoreNumber({ score, fontSize = 48 }) {
       >
         {Math.round(score)}
       </Typography>
-      <Typography sx={{ fontSize: 15, color: 'text.secondary' }}>/ 100</Typography>
+      <Typography sx={{ fontSize: '0.9375rem', color: 'text.secondary' }}>/ 100</Typography>
     </Box>
   );
 }

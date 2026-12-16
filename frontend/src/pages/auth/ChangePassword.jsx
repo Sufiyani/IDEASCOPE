@@ -2,10 +2,12 @@
 // nothing else, so ProtectedRoute sends the user here until it is done.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Box, Button, TextField } from '@mui/material';
+import { Alert, Box, Button, TextField, Typography } from '@mui/material';
+import Check from '@mui/icons-material/Check';
 import { useAuth } from '../../auth/AuthContext';
 import { errorCode } from '../../api/client';
-import { AuthCard } from './Login';
+import { AsideText, AsideTitle, AuthAside, AuthCard } from './Login';
+import { TOKENS } from '../../theme';
 
 const MIN_CHARS = 8; // backend rule (schemas/auth.py PASSWORD_MIN_CHARS)
 const MESSAGES = {
@@ -13,6 +15,73 @@ const MESSAGES = {
   new_password_same_as_current: 'The new password must be different from the current one.',
   validation_error: `The new password must have at least ${MIN_CHARS} characters.`,
 };
+
+/** Right panel: why the password is changed and the rules the server checks. */
+function PasswordAside({ forced }) {
+  const rules = [
+    `At least ${MIN_CHARS} characters`,
+    forced ? 'Different from the temporary password' : 'Different from your current password',
+    'Do not share it, not even with your group members',
+  ];
+  return (
+    <AuthAside label="About your password">
+      <Box sx={{ maxWidth: 760, display: 'grid', gap: 'clamp(20px, 2.4vw, 36px)' }}>
+        {forced ? (
+          <AsideTitle highlight="before you start.">One last step</AsideTitle>
+        ) : (
+          <AsideTitle highlight="safe.">Keep your account</AsideTitle>
+        )}
+        <AsideText>
+          {forced
+            ? 'Your FYP admin gave you a temporary password. Choose your own now, so only you can sign in to your account.'
+            : 'Choose a new password that only you know.'}
+        </AsideText>
+        <Box
+          component="ul"
+          sx={{
+            m: 0,
+            p: 0,
+            pt: 'clamp(16px, 1.8vw, 28px)',
+            listStyle: 'none',
+            display: 'grid',
+            gap: 'clamp(12px, 1.2vw, 18px)',
+            borderTop: 1,
+            borderColor: '#D5D8F5',
+          }}
+        >
+          {rules.map((rule) => (
+            <Box
+              component="li"
+              key={rule}
+              sx={{ display: 'flex', alignItems: 'center', gap: 1.75 }}
+            >
+              <Box
+                sx={{
+                  width: 'clamp(26px, 2vw, 34px)',
+                  height: 'clamp(26px, 2vw, 34px)',
+                  borderRadius: '50%',
+                  bgcolor: 'background.paper',
+                  color: 'primary.main',
+                  display: 'grid',
+                  placeItems: 'center',
+                  flex: 'none',
+                  border: `1px solid ${TOKENS.BORDER}`,
+                }}
+              >
+                <Check sx={{ fontSize: 'clamp(15px, 1.2vw, 19px)' }} />
+              </Box>
+              <Typography
+                sx={{ fontSize: 'clamp(15px, 1.2vw, 20px)', fontWeight: 500, color: '#1E1B4B' }}
+              >
+                {rule}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      </Box>
+    </AuthAside>
+  );
+}
 
 export default function ChangePassword() {
   const { user, updatePassword, signOut, tempPassword } = useAuth();
@@ -46,6 +115,7 @@ export default function ChangePassword() {
 
   return (
     <AuthCard
+      aside={<PasswordAside forced={forced} />}
       title="Change your password"
       subtitle={
         forced

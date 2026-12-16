@@ -95,7 +95,7 @@ export default function PastProjectDetail() {
   const x = project.extracted || {};
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, maxWidth: 960 }}>
+    <Box sx={{ display: 'grid', gap: 2 }}>
       <Button
         startIcon={<ArrowBack />}
         component={RouterLink}

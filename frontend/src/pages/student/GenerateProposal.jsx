@@ -161,7 +161,7 @@ export default function GenerateProposal({ proposalId, proposalStatus, onGenerat
 
       <Card>
         <CardContent sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1.5 }}>
-          <Typography variant="h6" sx={{ fontSize: 16, fontWeight: 600 }}>
+          <Typography variant="h6" sx={{ fontSize: '1rem', fontWeight: 600 }}>
             What is generated
           </Typography>
           <Box component="ul" sx={{ m: 0, pl: 2.5, display: 'grid', gap: 0.5 }}>
@@ -208,7 +208,7 @@ export default function GenerateProposal({ proposalId, proposalStatus, onGenerat
 
       <Card>
         <CardContent sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1 }}>
-          <Typography variant="h6" sx={{ fontSize: 16, fontWeight: 600 }}>
+          <Typography variant="h6" sx={{ fontSize: '1rem', fontWeight: 600 }}>
             Versions
           </Typography>
           {versions.length === 0 ? (

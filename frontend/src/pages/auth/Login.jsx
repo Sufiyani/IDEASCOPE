@@ -5,7 +5,6 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   IconButton,
   InputAdornment,
   Link,
@@ -26,142 +25,146 @@ const MESSAGES = {
   network: 'The server cannot be reached. Check your internet connection.',
 };
 
-/** Example of what a student sees after analysis; a picture only, no real data. */
-function ExampleReport() {
-  const rows = [
-    ['Lot Locator', 38, 'primary.main'],
-    ['Campus Navigator', 25, 'primary.light'],
-  ];
-  return (
-    <Box
-      sx={{
-        bgcolor: 'background.paper',
-        borderRadius: 4,
-        p: 2.5,
-        maxWidth: 420,
-        display: 'grid',
-        gap: 1.75,
-        boxShadow: '0 1px 2px rgba(30,27,75,0.06), 0 12px 32px rgba(79,70,229,0.12)',
-      }}
-    >
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Example readiness report</Typography>
-        <Chip size="small" color="success" label="Safe" />
-      </Box>
-      <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
-        <Typography sx={{ fontSize: 40, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 }}>
-          38
-        </Typography>
-        <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>/ 100 similarity</Typography>
-      </Box>
-      <Box sx={{ display: 'grid', gap: 1 }}>
-        {rows.map(([name, value, colour]) => (
-          <Box
-            key={name}
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: '130px minmax(0, 1fr) 30px',
-              gap: 1.25,
-              alignItems: 'center',
-              fontSize: 13,
-            }}
-          >
-            <span>{name}</span>
-            <Box sx={{ height: 6, borderRadius: 3, bgcolor: TOKENS.INDIGO_TINT }}>
-              <Box sx={{ width: `${value}%`, height: 6, borderRadius: 3, bgcolor: colour }} />
-            </Box>
-            <Box component="span" sx={{ color: 'text.secondary', textAlign: 'right' }}>
-              {value}
-            </Box>
-          </Box>
-        ))}
-      </Box>
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        <Chip size="small" label="5 AI suggestions" sx={{ borderRadius: 2, fontWeight: 500 }} />
-        <Chip size="small" label="IoT · SDG 11" sx={{ borderRadius: 2, fontWeight: 500 }} />
-      </Box>
-    </Box>
-  );
-}
-
-function LoginAside() {
-  const steps = [
-    ['01', 'Compare with past SSUET projects'],
-    ['02', 'Pick AI suggestions'],
-    ['03', 'Get the full SSUET proposal'],
-  ];
+/** Tinted panel on the right of the pages before login (hidden on phones). Sizes grow with
+ * the screen: clamp(smallest, grows with width, largest). */
+export function AuthAside({ label, children }) {
   return (
     <Box
       component="aside"
-      aria-label="What IdeaScope does"
+      aria-label={label}
       sx={{
         display: { xs: 'none', md: 'flex' },
         flex: '1 1 480px',
         m: 2,
         borderRadius: 6,
         bgcolor: TOKENS.INDIGO_TINT,
-        px: 5.5,
+        px: 'clamp(40px, 5vw, 96px)',
         py: 6,
         flexDirection: 'column',
         justifyContent: 'center',
-        gap: 3.5,
       }}
     >
-      <Box sx={{ display: 'grid', gap: 1.25, maxWidth: 460 }}>
-        <Box
-          component="span"
-          sx={{
-            justifySelf: 'start',
-            px: 1.5,
-            py: 0.6,
-            borderRadius: 999,
-            bgcolor: 'background.paper',
-            color: 'primary.dark',
-            fontSize: 13,
-            fontWeight: 600,
-          }}
-        >
-          For SSUET final year projects
-        </Box>
-        <Typography
-          component="h2"
-          sx={{
-            fontSize: 32,
-            lineHeight: 1.2,
-            fontWeight: 700,
-            letterSpacing: '-0.03em',
-            color: '#1E1B4B',
-          }}
-        >
-          Know where your idea stands before the committee does.
-        </Typography>
-      </Box>
-      <ExampleReport />
-      <Box
-        component="ol"
-        sx={{
-          m: 0,
-          p: 0,
-          listStyle: 'none',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: 1.5,
-          maxWidth: 460,
-          fontSize: 13,
-          lineHeight: 1.45,
-          color: '#312E81',
-        }}
-      >
-        {steps.map(([n, text]) => (
-          <li key={n}>
-            <Box component="strong" sx={{ display: 'block', fontSize: 20, color: 'primary.main' }}>
-              {n}
-            </Box>
-            {text}
-          </li>
-        ))}
-      </Box>
+      {children}
     </Box>
+  );
+}
+
+/** Big headline of a side panel; `highlight` is the part shown in the accent colour. */
+export function AsideTitle({ children, highlight, after = '' }) {
+  return (
+    <Typography
+      component="h2"
+      sx={{
+        fontSize: 'clamp(40px, 4.4vw, 84px)',
+        lineHeight: 1.05,
+        fontWeight: 700,
+        letterSpacing: '-0.045em',
+        color: '#1E1B4B',
+      }}
+    >
+      {children}{' '}
+      <Box component="span" sx={{ color: 'primary.main' }}>
+        {highlight}
+      </Box>
+      {after}
+    </Typography>
+  );
+}
+
+export function AsideText({ children }) {
+  return (
+    <Typography
+      sx={{
+        fontSize: 'clamp(16px, 1.35vw, 22px)',
+        lineHeight: 1.55,
+        color: '#3F4150',
+        maxWidth: '34em',
+      }}
+    >
+      {children}
+    </Typography>
+  );
+}
+
+function LoginAside() {
+  // what the app really does, in order; no sample numbers or project names
+  const steps = [
+    [
+      '01',
+      'Readiness report',
+      'Similar past projects, and which of your features were already built.',
+    ],
+    ['02', 'AI suggestions', 'Features that make your idea different. You choose which to keep.'],
+    ['03', 'Full SSUET proposal', 'Word and PDF in the official format, ready to submit.'],
+  ];
+  return (
+    <AuthAside label="What IdeaScope does">
+      {/* sizes grow with the screen: clamp(smallest, grows with width, largest) */}
+      <Box sx={{ maxWidth: 760, display: 'grid', gap: 'clamp(20px, 2.4vw, 36px)' }}>
+        <AsideTitle highlight="new enough" after="?">
+          Is your FYP idea
+        </AsideTitle>
+        <AsideText>
+          IdeaScope compares your idea with past SSUET projects, suggests how to make it stronger,
+          and writes the complete proposal in the official format.
+        </AsideText>
+        <Box
+          component="ol"
+          sx={{
+            m: 0,
+            p: 0,
+            listStyle: 'none',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            borderTop: 1,
+            borderColor: '#D5D8F5',
+          }}
+        >
+          {steps.map(([n, title, text], i) => (
+            <Box
+              component="li"
+              key={n}
+              sx={{
+                pt: 2.5,
+                pb: 0.5,
+                pl: i === 0 ? 0 : 'clamp(14px, 1.6vw, 28px)',
+                pr: 'clamp(10px, 1.2vw, 20px)',
+                borderLeft: i === 0 ? 0 : 1,
+                borderColor: '#D5D8F5',
+                display: 'grid',
+                gap: 0.75,
+                alignContent: 'start',
+              }}
+            >
+              <Box
+                component="span"
+                sx={{
+                  fontSize: 'clamp(14px, 1.1vw, 18px)',
+                  fontWeight: 700,
+                  color: 'primary.main',
+                }}
+              >
+                {n}
+              </Box>
+              <Typography
+                sx={{ fontSize: 'clamp(15px, 1.2vw, 20px)', fontWeight: 600, color: '#1E1B4B' }}
+              >
+                {title}
+              </Typography>
+              <Typography
+                sx={{
+                  fontSize: 'clamp(13px, 0.95vw, 15px)',
+                  lineHeight: 1.5,
+                  color: 'text.secondary',
+                }}
+              >
+                {text}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      </Box>
+    </AuthAside>
   );
 }
 
@@ -180,7 +183,7 @@ export function AuthCard({ title, subtitle, children, aside = null }) {
           py: 4,
         }}
       >
-        <Logo size={34} fontSize={19} />
+        <Logo size={34} fontSize="1.1875rem" />
         <Box
           sx={{
             my: 'auto',
@@ -195,12 +198,14 @@ export function AuthCard({ title, subtitle, children, aside = null }) {
           <Box sx={{ display: 'grid', gap: 1 }}>
             <Typography
               component="h1"
-              sx={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em' }}
+              sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.03em' }}
             >
               {title}
             </Typography>
             {subtitle && (
-              <Typography sx={{ fontSize: 15, color: 'text.secondary' }}>{subtitle}</Typography>
+              <Typography sx={{ fontSize: '0.9375rem', color: 'text.secondary' }}>
+                {subtitle}
+              </Typography>
             )}
           </Box>
           {children}
@@ -211,7 +216,7 @@ export function AuthCard({ title, subtitle, children, aside = null }) {
             flexWrap: 'wrap',
             justifyContent: 'space-between',
             gap: 1,
-            fontSize: 13,
+            fontSize: '0.8125rem',
             color: 'text.secondary',
           }}
         >
@@ -300,7 +305,7 @@ export default function Login() {
         <Button type="submit" variant="contained" size="large" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
-        <Typography sx={{ fontSize: 13, lineHeight: 1.55, color: 'text.secondary' }}>
+        <Typography sx={{ fontSize: '0.8125rem', lineHeight: 1.55, color: 'text.secondary' }}>
           First time here? Use the temporary password from your FYP admin; you set your own right
           after. Forgot it? Ask the FYP admin.
         </Typography>

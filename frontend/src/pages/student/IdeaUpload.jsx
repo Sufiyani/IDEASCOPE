@@ -43,7 +43,7 @@ import {
 } from '../../api/proposals';
 import { getQuotaStatus } from '../../api/quotas';
 import { errorCode } from '../../api/client';
-import { PageHeader, messageFor, toLines } from '../../components/FormFields';
+import { PageHeader, messageFor, toLines, TWO_COLUMNS } from '../../components/FormFields';
 
 const EDITABLE = ['draft', 'analyzed', 'major_revision'];
 const MAX_MB = 10;
@@ -339,7 +339,7 @@ export default function IdeaUpload() {
   const sdgName = (n) => lists.sdgs.find((s) => s.sdg_number === n)?.name || '';
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, maxWidth: 880 }}>
+    <Box sx={{ display: 'grid', gap: 2 }}>
       <PageHeader
         title="My idea"
         subtitle="Fill in the form, or upload a proposal or report you already have. The AI compares your idea with past projects."
@@ -534,38 +534,44 @@ export default function IdeaUpload() {
                 disabled={!editable}
                 placeholder="What will you build, for whom, and how? A few paragraphs are enough."
               />
-              <TextField
-                label="Problem it solves"
-                multiline
-                minRows={2}
-                value={form.problem}
-                onChange={set('problem')}
-                disabled={!editable}
-              />
-              <TextField
-                label="Target users"
-                value={form.users}
-                onChange={set('users')}
-                disabled={!editable}
-                placeholder="e.g. dentists in small clinics"
-              />
-              <TextField
-                label="Main features (one per line)"
-                multiline
-                minRows={3}
-                value={form.features}
-                onChange={set('features')}
-                disabled={!editable}
-                helperText="Optional: the AI also finds the features in your idea text."
-              />
-              <TextField
-                label="Tools and technology (one per line)"
-                multiline
-                minRows={2}
-                value={form.tools}
-                onChange={set('tools')}
-                disabled={!editable}
-              />
+              <Box sx={TWO_COLUMNS}>
+                <TextField
+                  label="Problem it solves"
+                  multiline
+                  minRows={3}
+                  value={form.problem}
+                  onChange={set('problem')}
+                  disabled={!editable}
+                />
+                <TextField
+                  label="Target users"
+                  multiline
+                  minRows={3}
+                  value={form.users}
+                  onChange={set('users')}
+                  disabled={!editable}
+                  placeholder="e.g. dentists in small clinics"
+                />
+              </Box>
+              <Box sx={TWO_COLUMNS}>
+                <TextField
+                  label="Main features (one per line)"
+                  multiline
+                  minRows={3}
+                  value={form.features}
+                  onChange={set('features')}
+                  disabled={!editable}
+                  helperText="Optional: the AI also finds the features in your idea text."
+                />
+                <TextField
+                  label="Tools and technology (one per line)"
+                  multiline
+                  minRows={3}
+                  value={form.tools}
+                  onChange={set('tools')}
+                  disabled={!editable}
+                />
+              </Box>
               <Box
                 sx={{
                   display: 'grid',

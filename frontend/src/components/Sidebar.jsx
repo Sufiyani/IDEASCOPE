@@ -107,9 +107,9 @@ function Account({ user, onChangePassword, onSignOut }) {
       >
         <Avatar
           sx={{
-            width: 34,
-            height: 34,
-            fontSize: 13,
+            width: '2.25rem',
+            height: '2.25rem',
+            fontSize: '0.8125rem',
             fontWeight: 700,
             bgcolor: '#E0E3FF',
             color: 'primary.dark',
@@ -118,10 +118,10 @@ function Account({ user, onChangePassword, onSignOut }) {
           {initials(user.full_name)}
         </Avatar>
         <Box sx={{ minWidth: 0 }}>
-          <Typography noWrap sx={{ fontSize: 14, fontWeight: 600 }}>
+          <Typography noWrap sx={{ fontSize: '0.875rem', fontWeight: 600 }}>
             {user.full_name}
           </Typography>
-          <Typography noWrap sx={{ fontSize: 12, color: 'text.secondary' }}>
+          <Typography noWrap sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             {user.role === 'admin'
               ? user.is_main_admin
                 ? 'Main admin'
@@ -200,7 +200,7 @@ export default function Sidebar({ user, onNavigate, onChangePassword, onSignOut 
               borderRadius: 999,
               bgcolor: TOKENS.INDIGO_TINT,
               color: 'primary.dark',
-              fontSize: 11,
+              fontSize: '0.6875rem',
               fontWeight: 600,
             }}
           >
@@ -212,7 +212,7 @@ export default function Sidebar({ user, onNavigate, onChangePassword, onSignOut 
         sx={{
           px: 1.25,
           pb: 0.75,
-          fontSize: 11,
+          fontSize: '0.6875rem',
           fontWeight: 600,
           letterSpacing: '0.06em',
           color: '#6B6D7C',
@@ -229,7 +229,7 @@ export default function Sidebar({ user, onNavigate, onChangePassword, onSignOut 
             end={end}
             onClick={onNavigate}
             sx={{
-              minHeight: 40,
+              minHeight: '2.75rem',
               px: 1.25,
               py: 0,
               color: '#3F4150',
@@ -238,12 +238,12 @@ export default function Sidebar({ user, onNavigate, onChangePassword, onSignOut 
               '&.active .MuiListItemText-primary': { fontWeight: 600 },
             }}
           >
-            <ListItemIcon sx={{ minWidth: 32, color: 'inherit' }}>
-              <Icon sx={{ fontSize: 19 }} />
+            <ListItemIcon sx={{ minWidth: '2.25rem', color: 'inherit' }}>
+              <Icon sx={{ fontSize: '1.25rem' }} />
             </ListItemIcon>
             <ListItemText
               primary={label}
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } } }}
+              slotProps={{ primary: { sx: { fontSize: '0.9375rem', fontWeight: 500 } } }}
             />
           </ListItemButton>
         ))}
