@@ -30,15 +30,11 @@ function LoginAside() {
   const steps = [
     [
       '01',
-      'Compare with past SSUET projects',
-      'See which past projects are close to your idea and which of your features were already built.',
+      'Readiness report',
+      'Similar past projects, and which of your features were already built.',
     ],
-    ['02', 'Pick AI suggestions', 'Keep the suggested features that make your idea different.'],
-    [
-      '03',
-      'Get the full SSUET proposal',
-      'Word and PDF, written from your Final Scope, ready to submit to the committee.',
-    ],
+    ['02', 'AI suggestions', 'Features that make your idea different. You choose which to keep.'],
+    ['03', 'Full SSUET proposal', 'Word and PDF in the official format, ready to submit.'],
   ];
   return (
     <Box
@@ -50,82 +46,96 @@ function LoginAside() {
         m: 2,
         borderRadius: 6,
         bgcolor: TOKENS.INDIGO_TINT,
-        px: 5.5,
+        px: 'clamp(40px, 5vw, 96px)',
         py: 6,
         flexDirection: 'column',
         justifyContent: 'center',
-        gap: 3.5,
       }}
     >
-      <Box sx={{ display: 'grid', gap: 1.25, maxWidth: 460 }}>
-        <Box
-          component="span"
-          sx={{
-            justifySelf: 'start',
-            px: 1.5,
-            py: 0.6,
-            borderRadius: 999,
-            bgcolor: 'background.paper',
-            color: 'primary.dark',
-            fontSize: 13,
-            fontWeight: 600,
-          }}
-        >
-          For SSUET final year projects
-        </Box>
+      {/* sizes grow with the screen: clamp(smallest, grows with width, largest) */}
+      <Box sx={{ maxWidth: 760, display: 'grid', gap: 'clamp(20px, 2.4vw, 36px)' }}>
         <Typography
           component="h2"
           sx={{
-            fontSize: 32,
-            lineHeight: 1.2,
+            fontSize: 'clamp(40px, 4.4vw, 84px)',
+            lineHeight: 1.05,
             fontWeight: 700,
-            letterSpacing: '-0.03em',
+            letterSpacing: '-0.045em',
             color: '#1E1B4B',
           }}
         >
-          Know where your idea stands before the committee does.
+          Is your FYP idea{' '}
+          <Box component="span" sx={{ color: 'primary.main' }}>
+            new enough
+          </Box>
+          ?
         </Typography>
-      </Box>
-      <Box
-        component="ol"
-        sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1.5, maxWidth: 460 }}
-      >
-        {steps.map(([n, title, text]) => (
-          <Box
-            component="li"
-            key={n}
-            sx={{
-              display: 'flex',
-              gap: 2,
-              alignItems: 'flex-start',
-              bgcolor: 'background.paper',
-              borderRadius: 4,
-              p: 2.25,
-            }}
-          >
+        <Typography
+          sx={{
+            fontSize: 'clamp(16px, 1.35vw, 22px)',
+            lineHeight: 1.55,
+            color: '#3F4150',
+            maxWidth: '34em',
+          }}
+        >
+          IdeaScope compares your idea with past SSUET projects, suggests how to make it stronger,
+          and writes the complete proposal in the official format.
+        </Typography>
+        <Box
+          component="ol"
+          sx={{
+            m: 0,
+            p: 0,
+            listStyle: 'none',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            borderTop: 1,
+            borderColor: '#D5D8F5',
+          }}
+        >
+          {steps.map(([n, title, text], i) => (
             <Box
-              component="span"
+              component="li"
+              key={n}
               sx={{
-                width: 30,
-                flex: 'none',
-                fontSize: 20,
-                fontWeight: 700,
-                color: 'primary.main',
-                lineHeight: 1.2,
+                pt: 2.5,
+                pb: 0.5,
+                pl: i === 0 ? 0 : 'clamp(14px, 1.6vw, 28px)',
+                pr: 'clamp(10px, 1.2vw, 20px)',
+                borderLeft: i === 0 ? 0 : 1,
+                borderColor: '#D5D8F5',
+                display: 'grid',
+                gap: 0.75,
+                alignContent: 'start',
               }}
             >
-              {n}
-            </Box>
-            <Box>
-              <Typography sx={{ fontSize: 15, fontWeight: 600, color: '#1E1B4B' }}>
+              <Box
+                component="span"
+                sx={{
+                  fontSize: 'clamp(14px, 1.1vw, 18px)',
+                  fontWeight: 700,
+                  color: 'primary.main',
+                }}
+              >
+                {n}
+              </Box>
+              <Typography
+                sx={{ fontSize: 'clamp(15px, 1.2vw, 20px)', fontWeight: 600, color: '#1E1B4B' }}
+              >
                 {title}
               </Typography>
-              <Typography sx={{ fontSize: 13, lineHeight: 1.5, color: 'text.secondary', mt: 0.25 }}>
+              <Typography
+                sx={{
+                  fontSize: 'clamp(13px, 0.95vw, 15px)',
+                  lineHeight: 1.5,
+                  color: 'text.secondary',
+                }}
+              >
                 {text}
               </Typography>
             </Box>
-          </Box>
-        ))}
+          ))}
+        </Box>
       </Box>
     </Box>
   );
