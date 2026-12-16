@@ -5,8 +5,7 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
+  Chip,
   IconButton,
   InputAdornment,
   Link,
@@ -17,6 +16,8 @@ import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { useAuth } from '../../auth/AuthContext';
 import { errorCode } from '../../api/client';
+import Logo from '../../components/Logo';
+import { TOKENS } from '../../theme';
 
 const MESSAGES = {
   invalid_credentials: 'Wrong username or password.',
@@ -25,45 +26,202 @@ const MESSAGES = {
   network: 'The server cannot be reached. Check your internet connection.',
 };
 
-export function AuthCard({ title, subtitle, children }) {
+/** Example of what a student sees after analysis; a picture only, no real data. */
+function ExampleReport() {
+  const rows = [
+    ['Lot Locator', 38, 'primary.main'],
+    ['Campus Navigator', 25, 'primary.light'],
+  ];
   return (
     <Box
       sx={{
-        minHeight: '100vh',
+        bgcolor: 'background.paper',
+        borderRadius: 4,
+        p: 2.5,
+        maxWidth: 420,
         display: 'grid',
-        placeItems: 'center',
-        bgcolor: 'background.default',
-        px: 2,
+        gap: 1.75,
+        boxShadow: '0 1px 2px rgba(30,27,75,0.06), 0 12px 32px rgba(79,70,229,0.12)',
       }}
     >
-      <Card sx={{ width: '100%', maxWidth: 420 }}>
-        <CardContent sx={{ p: 4, display: 'grid', gap: 2.5 }}>
-          <Box>
-            <Typography variant="h5" sx={{ fontWeight: 700, color: 'primary.main' }}>
-              IdeaScope
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              SSUET Software Engineering · Final Year Projects
-            </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Example readiness report</Typography>
+        <Chip size="small" color="success" label="Safe" />
+      </Box>
+      <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+        <Typography sx={{ fontSize: 40, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 }}>
+          38
+        </Typography>
+        <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>/ 100 similarity</Typography>
+      </Box>
+      <Box sx={{ display: 'grid', gap: 1 }}>
+        {rows.map(([name, value, colour]) => (
+          <Box
+            key={name}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: '130px minmax(0, 1fr) 30px',
+              gap: 1.25,
+              alignItems: 'center',
+              fontSize: 13,
+            }}
+          >
+            <span>{name}</span>
+            <Box sx={{ height: 6, borderRadius: 3, bgcolor: TOKENS.INDIGO_TINT }}>
+              <Box sx={{ width: `${value}%`, height: 6, borderRadius: 3, bgcolor: colour }} />
+            </Box>
+            <Box component="span" sx={{ color: 'text.secondary', textAlign: 'right' }}>
+              {value}
+            </Box>
           </Box>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+        ))}
+      </Box>
+      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        <Chip size="small" label="5 AI suggestions" sx={{ borderRadius: 2, fontWeight: 500 }} />
+        <Chip size="small" label="IoT · SDG 11" sx={{ borderRadius: 2, fontWeight: 500 }} />
+      </Box>
+    </Box>
+  );
+}
+
+function LoginAside() {
+  const steps = [
+    ['01', 'Compare with past SSUET projects'],
+    ['02', 'Pick AI suggestions'],
+    ['03', 'Get the full SSUET proposal'],
+  ];
+  return (
+    <Box
+      component="aside"
+      aria-label="What IdeaScope does"
+      sx={{
+        display: { xs: 'none', md: 'flex' },
+        flex: '1 1 480px',
+        m: 2,
+        borderRadius: 6,
+        bgcolor: TOKENS.INDIGO_TINT,
+        px: 5.5,
+        py: 6,
+        flexDirection: 'column',
+        justifyContent: 'center',
+        gap: 3.5,
+      }}
+    >
+      <Box sx={{ display: 'grid', gap: 1.25, maxWidth: 460 }}>
+        <Box
+          component="span"
+          sx={{
+            justifySelf: 'start',
+            px: 1.5,
+            py: 0.6,
+            borderRadius: 999,
+            bgcolor: 'background.paper',
+            color: 'primary.dark',
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          For SSUET final year projects
+        </Box>
+        <Typography
+          component="h2"
+          sx={{
+            fontSize: 32,
+            lineHeight: 1.2,
+            fontWeight: 700,
+            letterSpacing: '-0.03em',
+            color: '#1E1B4B',
+          }}
+        >
+          Know where your idea stands before the committee does.
+        </Typography>
+      </Box>
+      <ExampleReport />
+      <Box
+        component="ol"
+        sx={{
+          m: 0,
+          p: 0,
+          listStyle: 'none',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: 1.5,
+          maxWidth: 460,
+          fontSize: 13,
+          lineHeight: 1.45,
+          color: '#312E81',
+        }}
+      >
+        {steps.map(([n, text]) => (
+          <li key={n}>
+            <Box component="strong" sx={{ display: 'block', fontSize: 20, color: 'primary.main' }}>
+              {n}
+            </Box>
+            {text}
+          </li>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+/** Page layout before login: logo, the form in the middle, footer; `aside` on the right. */
+export function AuthCard({ title, subtitle, children, aside = null }) {
+  return (
+    <Box sx={{ minHeight: '100vh', display: 'flex', bgcolor: 'background.paper' }}>
+      <Box
+        component="main"
+        sx={{
+          flex: '1 1 480px',
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          px: { xs: 3, sm: 6 },
+          py: 4,
+        }}
+      >
+        <Logo size={34} fontSize={19} />
+        <Box
+          sx={{
+            my: 'auto',
+            py: 5,
+            width: '100%',
+            maxWidth: 380,
+            alignSelf: 'center',
+            display: 'grid',
+            gap: 2.5,
+          }}
+        >
+          <Box sx={{ display: 'grid', gap: 1 }}>
+            <Typography
+              component="h1"
+              sx={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em' }}
+            >
               {title}
             </Typography>
             {subtitle && (
-              <Typography variant="body2" color="text.secondary">
-                {subtitle}
-              </Typography>
+              <Typography sx={{ fontSize: 15, color: 'text.secondary' }}>{subtitle}</Typography>
             )}
           </Box>
           {children}
-          <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
-            <Link component={RouterLink} to="/privacy" color="inherit">
-              Privacy note
-            </Link>
-          </Typography>
-        </CardContent>
-      </Card>
+        </Box>
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            gap: 1,
+            fontSize: 13,
+            color: 'text.secondary',
+          }}
+        >
+          <span>SSUET · Department of Software Engineering</span>
+          <Link component={RouterLink} to="/privacy">
+            Privacy note
+          </Link>
+        </Box>
+      </Box>
+      {aside}
     </Box>
   );
 }
@@ -98,12 +256,17 @@ export default function Login() {
   };
 
   return (
-    <AuthCard title="Sign in" subtitle="Students use their roll number, for example 2023F-BSE-062.">
+    <AuthCard
+      title="Welcome back"
+      subtitle="Sign in to continue with your FYP proposal."
+      aside={<LoginAside />}
+    >
       <Box component="form" onSubmit={submit} sx={{ display: 'grid', gap: 2 }}>
         {error && <Alert severity="error">{error}</Alert>}
         <TextField
           id="username"
-          label="Username or roll number"
+          label="Roll number or username"
+          placeholder="2023F-BSE-101"
           autoComplete="username"
           autoFocus
           required
@@ -137,8 +300,9 @@ export default function Login() {
         <Button type="submit" variant="contained" size="large" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
-        <Typography variant="caption" color="text.secondary">
-          Forgot your password? Ask the FYP admin to reset it.
+        <Typography sx={{ fontSize: 13, lineHeight: 1.55, color: 'text.secondary' }}>
+          First time here? Use the temporary password from your FYP admin; you set your own right
+          after. Forgot it? Ask the FYP admin.
         </Typography>
       </Box>
     </AuthCard>

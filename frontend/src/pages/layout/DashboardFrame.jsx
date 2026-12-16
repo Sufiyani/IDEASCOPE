@@ -1,48 +1,55 @@
-// The frame around every page after login: menu on the left (a drawer on phones),
-// a top bar with the user's name and the account menu, and the page itself.
-import { useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
-import {
-  AppBar,
-  Avatar,
-  Box,
-  Divider,
-  Drawer,
-  IconButton,
-  ListItemIcon,
-  Menu,
-  MenuItem,
-  Toolbar,
-  Typography,
-} from '@mui/material';
+// The frame around every page after login: menu on the left (a drawer on phones) with the
+// account at its bottom, a top bar with where you are and the notification bell, then the page.
+import { useEffect, useState } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { AppBar, Box, Drawer, IconButton, Toolbar, Typography } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
-import LockReset from '@mui/icons-material/LockReset';
-import Logout from '@mui/icons-material/Logout';
 import { useAuth } from '../../auth/AuthContext';
-import Sidebar from '../../components/Sidebar';
+import Sidebar, { pageTitle } from '../../components/Sidebar';
 import NotificationBell from '../../components/NotificationBell';
+import { getMyGroup } from '../../api/groups';
 
-const DRAWER = 240;
-
-const initials = (name = '') =>
-  name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('');
+const DRAWER = 248;
 
 export default function DashboardFrame() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [menuAnchor, setMenuAnchor] = useState(null);
+  const [groupName, setGroupName] = useState('');
+  const isStudent = user.role !== 'admin';
+
+  // the student's group name for the top bar; read again on each page (it changes on My group)
+  useEffect(() => {
+    if (!isStudent) return undefined;
+    let live = true;
+    getMyGroup()
+      .then((g) => live && setGroupName(g.name))
+      .catch(() => live && setGroupName(''));
+    return () => {
+      live = false;
+    };
+  }, [isStudent, pathname]);
 
   const logout = async () => {
-    setMenuAnchor(null);
+    setMobileOpen(false);
     await signOut();
     navigate('/login', { replace: true });
   };
+  const sidebar = (onNavigate) => (
+    <Sidebar
+      user={user}
+      onNavigate={onNavigate}
+      onChangePassword={() => {
+        setMobileOpen(false);
+        navigate('/change-password');
+      }}
+      onSignOut={logout}
+    />
+  );
+
+  const first = isStudent ? groupName || 'Your project' : 'FYP admin';
+  const title = pageTitle(user.role, pathname);
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
@@ -54,17 +61,14 @@ export default function DashboardFrame() {
           ModalProps={{ keepMounted: true }}
           sx={{ display: { xs: 'block', md: 'none' }, '& .MuiDrawer-paper': { width: DRAWER } }}
         >
-          <Sidebar role={user.role} onNavigate={() => setMobileOpen(false)} />
+          {sidebar(() => setMobileOpen(false))}
         </Drawer>
         <Drawer
           variant="permanent"
           open
-          sx={{
-            display: { xs: 'none', md: 'block' },
-            '& .MuiDrawer-paper': { width: DRAWER, border: 0 },
-          }}
+          sx={{ display: { xs: 'none', md: 'block' }, '& .MuiDrawer-paper': { width: DRAWER } }}
         >
-          <Sidebar role={user.role} />
+          {sidebar()}
         </Drawer>
       </Box>
 
@@ -75,7 +79,7 @@ export default function DashboardFrame() {
           elevation={0}
           sx={{ borderBottom: 1, borderColor: 'divider' }}
         >
-          <Toolbar sx={{ gap: 1 }}>
+          <Toolbar sx={{ gap: 1.5, minHeight: { xs: 60, sm: 60 }, px: { xs: 2, md: 4 } }}>
             <IconButton
               aria-label="Open menu"
               edge="start"
@@ -84,54 +88,46 @@ export default function DashboardFrame() {
             >
               <MenuIcon />
             </IconButton>
-            <Box sx={{ flexGrow: 1 }} />
-            <NotificationBell />
-            <Box sx={{ textAlign: 'right', display: { xs: 'none', sm: 'block' } }}>
-              <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
-                {user.full_name}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {user.role === 'admin' ? 'Admin' : user.roll_no || 'Student'}
-              </Typography>
-            </Box>
-            <IconButton aria-label="Account menu" onClick={(e) => setMenuAnchor(e.currentTarget)}>
-              <Avatar sx={{ width: 34, height: 34, bgcolor: 'secondary.main', fontSize: 14 }}>
-                {initials(user.full_name)}
-              </Avatar>
-            </IconButton>
-            <Menu
-              anchorEl={menuAnchor}
-              open={Boolean(menuAnchor)}
-              onClose={() => setMenuAnchor(null)}
-              anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-              transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+            <Box
+              component="nav"
+              aria-label="You are here"
+              sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0, flexGrow: 1 }}
             >
-              <MenuItem disabled sx={{ opacity: '1 !important' }}>
-                <Typography variant="body2">{user.username}</Typography>
-              </MenuItem>
-              <Divider />
-              <MenuItem
-                onClick={() => {
-                  setMenuAnchor(null);
-                  navigate('/change-password');
-                }}
+              <Typography
+                noWrap
+                sx={{ fontSize: 14, color: '#6B6D7C', display: { xs: 'none', sm: 'block' } }}
               >
-                <ListItemIcon>
-                  <LockReset fontSize="small" />
-                </ListItemIcon>
-                Change password
-              </MenuItem>
-              <MenuItem onClick={logout}>
-                <ListItemIcon>
-                  <Logout fontSize="small" />
-                </ListItemIcon>
-                Sign out
-              </MenuItem>
-            </Menu>
+                {first}
+              </Typography>
+              {title && (
+                <>
+                  <Typography
+                    aria-hidden="true"
+                    sx={{ color: '#C4C5D0', display: { xs: 'none', sm: 'block' } }}
+                  >
+                    /
+                  </Typography>
+                  <Typography noWrap sx={{ fontSize: 14, fontWeight: 600 }}>
+                    {title}
+                  </Typography>
+                </>
+              )}
+            </Box>
+            <NotificationBell />
           </Toolbar>
         </AppBar>
 
-        <Box component="main" sx={{ p: { xs: 2, md: 3 }, flexGrow: 1, minWidth: 0 }}>
+        <Box
+          component="main"
+          sx={{
+            p: { xs: 2, md: 4 },
+            flexGrow: 1,
+            minWidth: 0,
+            width: '100%',
+            maxWidth: 1180,
+            boxSizing: 'border-box',
+          }}
+        >
           <Outlet />
         </Box>
       </Box>

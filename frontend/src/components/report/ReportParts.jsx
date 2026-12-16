@@ -16,8 +16,8 @@ import {
   TableRow,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { BAND, DIMENSIONS, MATCH } from './labels';
@@ -28,42 +28,17 @@ export function BandChip({ band, size = 'small' }) {
   return <Chip size={size} color={info.color} label={info.label} sx={{ fontWeight: 600 }} />;
 }
 
-/** Score out of 100 as a ring, coloured by risk band. */
-export function ScoreRing({ score, band, size = 104 }) {
-  const theme = useTheme();
-  const colour = theme.palette[BAND[band]?.color || 'primary'].main;
-  const r = 42;
-  const length = 2 * Math.PI * r;
-  const filled = (Math.max(0, Math.min(100, score)) / 100) * length;
+/** Score out of 100 as a big number (the Theme D look). */
+export function ScoreNumber({ score, fontSize = 48 }) {
   return (
-    <Box sx={{ position: 'relative', width: size, height: size, flex: 'none' }}>
-      <svg
-        viewBox="0 0 100 100"
-        width={size}
-        height={size}
-        role="img"
-        aria-label={`Similarity ${score} of 100`}
+    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+      <Typography
+        aria-label={`Similarity ${Math.round(score)} of 100`}
+        sx={{ fontSize, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1 }}
       >
-        <circle cx="50" cy="50" r={r} fill="none" stroke={theme.palette.divider} strokeWidth="10" />
-        <circle
-          cx="50"
-          cy="50"
-          r={r}
-          fill="none"
-          stroke={colour}
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={`${filled} ${length}`}
-          transform="rotate(-90 50 50)"
-        />
-      </svg>
-      <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
-        <Typography
-          sx={{ fontWeight: 700, fontSize: size / 4, fontVariantNumeric: 'tabular-nums' }}
-        >
-          {Math.round(score)}
-        </Typography>
-      </Box>
+        {Math.round(score)}
+      </Typography>
+      <Typography sx={{ fontSize: 15, color: 'text.secondary' }}>/ 100</Typography>
     </Box>
   );
 }
@@ -126,6 +101,32 @@ export function MatchChip({ status }) {
 
 /** Each student feature against one past project, with the abstract's own words as evidence. */
 export function FeatureMatrix({ rows }) {
+  const phone = useMediaQuery((t) => t.breakpoints.down('sm'), { noSsr: true });
+  if (!phone) return <FeatureTable rows={rows} />;
+  // phones: one block per feature
+  return (
+    <Box sx={{ display: 'grid', gap: 1.5 }}>
+      {rows.map((row) => (
+        <Box key={row.feature_id} sx={{ display: 'grid', gap: 0.5, justifyItems: 'start' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {row.feature_name}
+          </Typography>
+          <MatchChip status={row.status} />
+          {row.evidence && (
+            <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
+              "{row.evidence}"
+            </Typography>
+          )}
+          <Typography variant="caption" color="text.secondary">
+            {row.reason}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+function FeatureTable({ rows }) {
   return (
     <Table size="small">
       <TableHead>
@@ -179,7 +180,11 @@ function SimilarRow({ project, defaultOpen }) {
         <TableCell sx={{ fontWeight: 600 }}>{project.title}</TableCell>
         <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>
           {project.compared ? (
-            <Stack sx={{ alignItems: 'center' }} direction="row" spacing={1}>
+            <Stack
+              sx={{ alignItems: { xs: 'flex-start', sm: 'center' } }}
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={{ xs: 0.5, sm: 1 }}
+            >
               <span>{project.score.toFixed(1)}</span>
               <BandChip band={project.band} />
             </Stack>

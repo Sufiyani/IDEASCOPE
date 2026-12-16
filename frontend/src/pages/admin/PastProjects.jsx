@@ -28,7 +28,7 @@ import {
 import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 import { deleteBatch, listBatches, listPastProjects, setBatchHidden } from '../../api/abstracts';
 import { errorCode } from '../../api/client';
-import { PageHeader, messageFor } from '../../components/FormFields';
+import { PageHeader, messageFor, HIDE_ON_PHONE } from '../../components/FormFields';
 
 const STATUS = {
   completed: { label: 'Processed', color: 'success' },
@@ -270,7 +270,7 @@ export default function PastProjects() {
                 <TableRow>
                   <TableCell>Title</TableCell>
                   <TableCell>Batch</TableCell>
-                  <TableCell>Type</TableCell>
+                  <TableCell sx={HIDE_ON_PHONE}>Type</TableCell>
                   <TableCell>AI</TableCell>
                 </TableRow>
               </TableHead>
@@ -292,7 +292,7 @@ export default function PastProjects() {
                       )}
                     </TableCell>
                     <TableCell>{p.batch}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                    <TableCell sx={{ ...HIDE_ON_PHONE, whiteSpace: 'nowrap' }}>
                       {(p.project_type || '').replace('_', ' / ')}
                     </TableCell>
                     <TableCell>{statusChip(p.status)}</TableCell>

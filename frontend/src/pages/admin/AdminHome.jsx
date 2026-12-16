@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Box, Card, CardActionArea, CardContent, Typography } from '@mui/material';
 import { useAuth } from '../../auth/AuthContext';
 import { MENUS } from '../../components/Sidebar';
+import { TOKENS } from '../../theme';
 
 const HINTS = {
   '/admin/projects': 'Past projects in the knowledge base, with their AI extraction.',
@@ -11,6 +12,7 @@ const HINTS = {
   '/admin/quotas': 'Limits per category and SDG, and how many are accepted.',
   '/admin/settings': 'Academic year, group size, duplicate threshold, milestones.',
   '/admin/users': 'Create student and admin accounts, reset passwords.',
+  '/admin/audit': 'Who did what and when: decisions, imports, settings, accounts.',
 };
 
 export default function AdminHome() {
@@ -40,9 +42,24 @@ export default function AdminHome() {
       >
         {items.map(({ to, label, icon: Icon }) => (
           <Card key={to}>
-            <CardActionArea onClick={() => navigate(to)} sx={{ height: '100%' }}>
-              <CardContent sx={{ display: 'grid', gap: 1 }}>
-                <Icon color="secondary" />
+            <CardActionArea
+              onClick={() => navigate(to)}
+              sx={{ height: '100%', display: 'flex', alignItems: 'flex-start' }}
+            >
+              <CardContent sx={{ display: 'grid', gap: 1, width: '100%' }}>
+                <Box
+                  sx={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: '12px',
+                    bgcolor: TOKENS.INDIGO_TINT,
+                    color: 'primary.main',
+                    display: 'grid',
+                    placeItems: 'center',
+                  }}
+                >
+                  <Icon fontSize="small" />
+                </Box>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                   {label}
                 </Typography>

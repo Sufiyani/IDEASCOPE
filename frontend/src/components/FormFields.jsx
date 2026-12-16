@@ -1,6 +1,11 @@
 // Small shared pieces for the forms and pages.
 import { Box, Typography } from '@mui/material';
 
+/** Table columns that are left out on phones (the table must fit a 390 px screen). */
+export const HIDE_ON_PHONE = { display: { xs: 'none', sm: 'table-cell' } };
+/** Text shown only on phones, e.g. a hidden column's value under the first column. */
+export const PHONE_ONLY = { display: { xs: 'block', sm: 'none' } };
+
 /** Page title with an optional line under it and buttons on the right. */
 export function PageHeader({ title, subtitle, actions }) {
   return (
