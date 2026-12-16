@@ -21,6 +21,7 @@ import {
 } from '@mui/material';
 import { getAuditLogs } from '../../api/notifications';
 import { PageHeader } from '../../components/FormFields';
+import { DECISIONS } from '../../components/proposal/decision';
 
 const PAGE_SIZE = 50;
 const FILTERS = [
@@ -54,12 +55,71 @@ const ACTION_TEXT = {
   'settings.updated': 'Setting changed',
 };
 
+// Setting keys as the Settings page names them.
+const SETTING_TEXT = {
+  academic_year: 'Academic year',
+  max_group_size: 'Students per group',
+  dedupe_threshold: 'Duplicate threshold',
+  fyp_milestones: 'FYP milestones',
+};
+
+const keyText = (k) => k.replace(/_/g, ' ');
+
+/** One value in plain words: decision codes get their labels, lists and objects become text. */
+function valueText(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'string') return DECISIONS[v]?.label ?? v;
+  if (Array.isArray(v)) {
+    return v
+      .map((item) => {
+        if (item && typeof item === 'object' && 'name' in item && 'week' in item) {
+          return `${item.name} (week ${item.week})`;
+        }
+        return valueText(item);
+      })
+      .filter(Boolean)
+      .join(', ');
+  }
+  if (typeof v === 'object') {
+    return Object.entries(v)
+      .map(([k, x]) => [k, valueText(x)])
+      .filter(([, x]) => x)
+      .map(([k, x]) => `${keyText(k)}: ${x}`)
+      .join(', ');
+  }
+  return String(v);
+}
+
+/** The details of one entry as one readable line. */
 function details(d) {
   if (!d || typeof d !== 'object') return '';
-  return Object.entries(d)
-    .filter(([, v]) => v !== null && v !== '' && !(Array.isArray(v) && !v.length))
-    .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${typeof v === 'object' ? JSON.stringify(v) : v}`)
-    .join(' · ');
+  const rest = { ...d };
+  const parts = [];
+  // Setting changed: "FYP milestones: Proposal Defense (week 3), …"
+  if ('key' in rest && 'value' in rest) {
+    parts.push(`${SETTING_TEXT[rest.key] ?? keyText(rest.key)}: ${valueText(rest.value)}`);
+    delete rest.key;
+    delete rest.value;
+  }
+  // Decision corrected: "Major revision → Disapproved"
+  if ('from' in rest && 'to' in rest) {
+    parts.push(`${valueText(rest.from)} → ${valueText(rest.to)}`);
+    delete rest.from;
+    delete rest.to;
+  }
+  // Account changed: only the fields that really changed, "email: old → new"
+  if (rest.old && rest.new && typeof rest.old === 'object' && typeof rest.new === 'object') {
+    Object.keys(rest.new)
+      .filter((k) => rest.old[k] !== rest.new[k])
+      .forEach((k) => parts.push(`${keyText(k)}: ${rest.old[k] ?? '–'} → ${rest.new[k] ?? '–'}`));
+    delete rest.old;
+    delete rest.new;
+  }
+  Object.entries(rest).forEach(([k, v]) => {
+    const text = valueText(v);
+    if (text) parts.push(`${keyText(k)}: ${text}`);
+  });
+  return parts.join(' · ');
 }
 
 export default function AuditLog() {
