@@ -19,7 +19,7 @@ import {
   BandChip,
   DimensionBars,
   QuotaAlerts,
-  ScoreRing,
+  ScoreNumber,
   SimilarProjectsTable,
 } from '../../components/report/ReportParts';
 import { SDG_NAMES, WRAP_CHIP, formatDate } from '../../components/report/labels';
@@ -41,7 +41,7 @@ function Section({ title, action, children }) {
           direction="row"
           spacing={1}
         >
-          <Typography variant="h6" sx={{ fontSize: 16, fontWeight: 600 }}>
+          <Typography variant="h6" component="h2" sx={{ fontSize: 16 }}>
             {title}
           </Typography>
           {action}
@@ -61,22 +61,17 @@ export function ScoreSummary({ report }) {
       title="Similarity to past projects"
       action={<BandChip band={report.band} size="medium" />}
     >
-      <Stack sx={{ alignItems: 'center' }} direction="row" spacing={2.5}>
-        <ScoreRing score={report.score} band={report.band} />
-        <Box>
-          <Typography variant="body2" color="text.secondary">
-            out of 100
+      <ScoreNumber score={report.score} />
+      <Box>
+        <Typography variant="body2" color="text.secondary">
+          {BAND_ADVICE[report.band]}
+        </Typography>
+        {closest && (
+          <Typography variant="body2" sx={{ mt: 0.5 }}>
+            Closest: <b>{closest.title}</b>
           </Typography>
-          {closest && (
-            <Typography variant="body2">
-              Closest: <b>{closest.title}</b>
-            </Typography>
-          )}
-          <Typography variant="body2" sx={{ mt: 1 }}>
-            {BAND_ADVICE[report.band]}
-          </Typography>
-        </Box>
-      </Stack>
+        )}
+      </Box>
       {closest?.score_breakdown?.dimensions && (
         <DimensionBars dimensions={closest.score_breakdown.dimensions} />
       )}
@@ -235,8 +230,8 @@ export default function ReadinessReport({ proposalId, onOpenSuggestions }) {
         spacing={1.5}
       >
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>
-            Readiness Report
+          <Typography variant="h4" component="h1" sx={{ fontSize: 28 }}>
+            Readiness report
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Analysed {formatDate(report.created_at)}

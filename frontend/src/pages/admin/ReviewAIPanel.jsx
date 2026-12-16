@@ -26,7 +26,7 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { getReviewAI } from '../../api/reports';
-import { BandChip, QuotaAlerts, ScoreRing } from '../../components/report/ReportParts';
+import { BandChip, QuotaAlerts, ScoreNumber } from '../../components/report/ReportParts';
 import { RECOMMENDATION, formatDate } from '../../components/report/labels';
 
 const TOPIC = {
@@ -214,8 +214,8 @@ export default function ReviewAIPanel({ proposalId }) {
         }}
       >
         <Block title="Similarity" action={<BandChip band={data.band} />}>
-          <Stack sx={{ alignItems: 'center' }} direction="row" spacing={2}>
-            <ScoreRing score={data.score} band={data.band} size={88} />
+          <Stack spacing={1.5}>
+            <ScoreNumber score={data.score} fontSize={44} />
             <Typography variant="body2">
               {data.no_similar_project ? (
                 'No closely related past project.'

@@ -59,9 +59,13 @@ export default function NotificationBell() {
   return (
     <>
       <Tooltip title="Notifications">
-        <IconButton aria-label="Notifications" onClick={(e) => setAnchor(e.currentTarget)}>
+        <IconButton
+          aria-label="Notifications"
+          onClick={(e) => setAnchor(e.currentTarget)}
+          sx={{ width: 40, height: 40, border: 1, borderColor: 'divider', color: '#3F4150' }}
+        >
           <Badge badgeContent={data.unread} color="error" max={99}>
-            <NotificationsNoneOutlined />
+            <NotificationsNoneOutlined sx={{ fontSize: 20 }} />
           </Badge>
         </IconButton>
       </Tooltip>
@@ -114,7 +118,7 @@ export default function NotificationBell() {
                 height: 8,
                 borderRadius: '50%',
                 flexShrink: 0,
-                bgcolor: n.read_at ? 'transparent' : 'secondary.main',
+                bgcolor: n.read_at ? 'transparent' : 'primary.main',
               }}
             />
             <Box sx={{ minWidth: 0 }}>
