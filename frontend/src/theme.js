@@ -96,6 +96,13 @@ const theme = createTheme({
           '& .MuiOutlinedInput-notchedOutline': { borderColor: FIELD_BORDER },
           '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#C4C5D0' },
           '&.Mui-focused': { boxShadow: `0 0 0 3px ${alpha(INDIGO, 0.18)}` },
+          // Chrome paints autofilled fields light blue; keep them white like the box
+          '& input:-webkit-autofill': {
+            WebkitBoxShadow: '0 0 0 100px #FFFFFF inset',
+            WebkitTextFillColor: TEXT,
+            caretColor: TEXT,
+            borderRadius: 'inherit',
+          },
         },
       },
     },

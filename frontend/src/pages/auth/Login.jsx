@@ -5,7 +5,6 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   IconButton,
   InputAdornment,
   Link,
@@ -26,69 +25,20 @@ const MESSAGES = {
   network: 'The server cannot be reached. Check your internet connection.',
 };
 
-/** Example of what a student sees after analysis; a picture only, no real data. */
-function ExampleReport() {
-  const rows = [
-    ['Lot Locator', 38, 'primary.main'],
-    ['Campus Navigator', 25, 'primary.light'],
-  ];
-  return (
-    <Box
-      sx={{
-        bgcolor: 'background.paper',
-        borderRadius: 4,
-        p: 2.5,
-        maxWidth: 420,
-        display: 'grid',
-        gap: 1.75,
-        boxShadow: '0 1px 2px rgba(30,27,75,0.06), 0 12px 32px rgba(79,70,229,0.12)',
-      }}
-    >
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Example readiness report</Typography>
-        <Chip size="small" color="success" label="Safe" />
-      </Box>
-      <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
-        <Typography sx={{ fontSize: 40, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 }}>
-          38
-        </Typography>
-        <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>/ 100 similarity</Typography>
-      </Box>
-      <Box sx={{ display: 'grid', gap: 1 }}>
-        {rows.map(([name, value, colour]) => (
-          <Box
-            key={name}
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: '130px minmax(0, 1fr) 30px',
-              gap: 1.25,
-              alignItems: 'center',
-              fontSize: 13,
-            }}
-          >
-            <span>{name}</span>
-            <Box sx={{ height: 6, borderRadius: 3, bgcolor: TOKENS.INDIGO_TINT }}>
-              <Box sx={{ width: `${value}%`, height: 6, borderRadius: 3, bgcolor: colour }} />
-            </Box>
-            <Box component="span" sx={{ color: 'text.secondary', textAlign: 'right' }}>
-              {value}
-            </Box>
-          </Box>
-        ))}
-      </Box>
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        <Chip size="small" label="5 AI suggestions" sx={{ borderRadius: 2, fontWeight: 500 }} />
-        <Chip size="small" label="IoT · SDG 11" sx={{ borderRadius: 2, fontWeight: 500 }} />
-      </Box>
-    </Box>
-  );
-}
-
 function LoginAside() {
+  // what the app really does, in order; no sample numbers or project names
   const steps = [
-    ['01', 'Compare with past SSUET projects'],
-    ['02', 'Pick AI suggestions'],
-    ['03', 'Get the full SSUET proposal'],
+    [
+      '01',
+      'Compare with past SSUET projects',
+      'See which past projects are close to your idea and which of your features were already built.',
+    ],
+    ['02', 'Pick AI suggestions', 'Keep the suggested features that make your idea different.'],
+    [
+      '03',
+      'Get the full SSUET proposal',
+      'Word and PDF, written from your Final Scope, ready to submit to the committee.',
+    ],
   ];
   return (
     <Box
@@ -136,29 +86,45 @@ function LoginAside() {
           Know where your idea stands before the committee does.
         </Typography>
       </Box>
-      <ExampleReport />
       <Box
         component="ol"
-        sx={{
-          m: 0,
-          p: 0,
-          listStyle: 'none',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: 1.5,
-          maxWidth: 460,
-          fontSize: 13,
-          lineHeight: 1.45,
-          color: '#312E81',
-        }}
+        sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1.5, maxWidth: 460 }}
       >
-        {steps.map(([n, text]) => (
-          <li key={n}>
-            <Box component="strong" sx={{ display: 'block', fontSize: 20, color: 'primary.main' }}>
+        {steps.map(([n, title, text]) => (
+          <Box
+            component="li"
+            key={n}
+            sx={{
+              display: 'flex',
+              gap: 2,
+              alignItems: 'flex-start',
+              bgcolor: 'background.paper',
+              borderRadius: 4,
+              p: 2.25,
+            }}
+          >
+            <Box
+              component="span"
+              sx={{
+                width: 30,
+                flex: 'none',
+                fontSize: 20,
+                fontWeight: 700,
+                color: 'primary.main',
+                lineHeight: 1.2,
+              }}
+            >
               {n}
             </Box>
-            {text}
-          </li>
+            <Box>
+              <Typography sx={{ fontSize: 15, fontWeight: 600, color: '#1E1B4B' }}>
+                {title}
+              </Typography>
+              <Typography sx={{ fontSize: 13, lineHeight: 1.5, color: 'text.secondary', mt: 0.25 }}>
+                {text}
+              </Typography>
+            </Box>
+          </Box>
         ))}
       </Box>
     </Box>
