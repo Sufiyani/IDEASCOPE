@@ -57,6 +57,22 @@ function QuotaTable({ title, rows, idKey, label, limits, setLimit }) {
                   <TableRow key={r[idKey]}>
                     <TableCell>
                       {idKey === 'sdg_number' ? `SDG ${r.sdg_number}: ${r.name}` : r.name}
+                      {/* Phones hide the Left and State columns, so show both under the name. */}
+                      <Box
+                        sx={{
+                          display: { xs: 'flex', sm: 'none' },
+                          alignItems: 'center',
+                          gap: 1,
+                          mt: 0.5,
+                        }}
+                      >
+                        <Chip size="small" variant="outlined" color={color} label={text} />
+                        {r.remaining != null && (
+                          <Typography variant="caption" color="text.secondary">
+                            {r.remaining} left
+                          </Typography>
+                        )}
+                      </Box>
                     </TableCell>
                     <TableCell align="right">{r.used}</TableCell>
                     <TableCell align="right">
@@ -215,7 +231,7 @@ export default function Quotas() {
         sx={{
           display: 'grid',
           gap: 2,
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', xl: 'repeat(2, minmax(0, 1fr))' },
           alignItems: 'start',
         }}
       >
