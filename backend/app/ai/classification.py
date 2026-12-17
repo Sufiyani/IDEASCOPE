@@ -104,6 +104,8 @@ class QuotaWarning:
     @property
     def message(self) -> str:
         left = max(self.limit - self.accepted, 0)
+        if self.level == "full" and self.limit == 0:
+            return f"{self.name}: closed this year (limit 0). Consider a backup idea."
         if self.level == "full":
             return (
                 f"{self.name}: {self.accepted} of {self.limit} accepted, no places left. "
@@ -114,7 +116,9 @@ class QuotaWarning:
 
 
 def _check(kind: str, name: str, accepted: int, limit: int | None) -> QuotaWarning | None:
-    if not limit or limit <= 0:  # no limit set: nothing to warn about
+    # No limit set: nothing to warn about. A limit of 0 means the admin closed it for the
+    # year, so it is full (the same rule as the quota status page).
+    if limit is None or limit < 0:
         return None
     if accepted >= limit:
         return QuotaWarning(kind, name, accepted, limit, "full")
