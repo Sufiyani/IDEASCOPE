@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.ai.classification import QuotaWarning
+from app.ai.classification import QuotaWarning, quota_warnings
 from app.ai.review import SameBatchMatch, recommend
 
 
@@ -33,6 +33,14 @@ def test_quota_rules():
     assert rec.label == "accept_with_modifications"
     assert "drop or replace" in rec.reasons[0]
     assert rec.notes and "SDG 9" in rec.notes[0]  # nearly full is only a note
+
+
+def test_closed_category_gives_major_revision():
+    # Limit 0 = the admin closed the category: same as a full category.
+    warnings = quota_warnings("Graphics Animation", [9], {}, {}, {"Graphics Animation": 0}, {})
+    rec = recommend(10, "safe", None, True, warnings, [])
+    assert rec.label == "major_revision"
+    assert "closed this year" in rec.reasons[0]
 
 
 def test_same_batch_duplicate_and_similar():

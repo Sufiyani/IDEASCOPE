@@ -71,6 +71,18 @@ def test_missing_limit_never_warns():
     assert quota_warnings("Other", [17], {"Other": 99}, {17: 99}, LIMITS, SDG_LIMITS) == []
 
 
+def test_limit_zero_means_closed():
+    # The admin sets 0 to close a category or SDG for the year: it is full, not "no limit".
+    warnings = quota_warnings("Graphics Animation", [8], {}, {}, {"Graphics Animation": 0}, {8: 0})
+    assert [(w.name, w.level) for w in warnings] == [
+        ("Graphics Animation", "full"),
+        ("SDG 8", "full"),
+    ]
+    assert warnings[0].message == (
+        "Graphics Animation: closed this year (limit 0). Consider a backup idea."
+    )
+
+
 def test_ai_categories_match_the_seeded_categories_table():
     from typing import get_args
 

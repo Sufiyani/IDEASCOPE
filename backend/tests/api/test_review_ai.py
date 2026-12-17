@@ -78,6 +78,26 @@ def test_quota_uses_the_final_scope(db, student_user):
     assert review_ai_service.review_ai(db, proposal)["recommendation"]["label"] == "major_revision"
 
 
+def test_closed_category_limit_zero_gives_major_revision(db, student_user):
+    # Found live: the admin set a category's limit to 0 (closed for the year); the quota page
+    # showed "Full" but the review said "no quota is full" and recommended accept.
+    proposal, analysis = analysed_proposal(db, student_user)
+    confirm_scope(db, proposal, sdgs=(3,))
+    db.execute(
+        text(
+            "INSERT INTO quotas (year, kind, category_id, sdg_number, max_count) VALUES "
+            "(2026, 'category', 3, NULL, 0)"
+        )
+    )
+    proposal.status = "submitted"
+    db.commit()
+    warnings = review_ai_service.current_quota(db, proposal, analysis)
+    assert [(w.name, w.level, w.limit) for w in warnings] == [("E-Health", "full", 0)]
+    rec = review_ai_service.review_ai(db, proposal)["recommendation"]
+    assert rec["label"] == "major_revision"
+    assert any("closed this year" in r for r in rec["reasons"])
+
+
 def test_review_ai_endpoint_is_admin_only(client, db, student_user, student_token, admin_token):
     proposal, _ = analysed_proposal(db, student_user)
     url = f"/review/proposals/{proposal.id}/ai"
