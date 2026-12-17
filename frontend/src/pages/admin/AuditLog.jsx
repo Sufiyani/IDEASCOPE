@@ -20,6 +20,7 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { getAuditLogs } from '../../api/notifications';
+import { getQuotaStatus, listQuotas } from '../../api/quotas';
 import { PageHeader } from '../../components/FormFields';
 import { DECISIONS } from '../../components/proposal/decision';
 
@@ -45,6 +46,9 @@ const ACTION_TEXT = {
   'user.updated': 'Account changed',
   'user.password_reset': 'Password reset',
   'user.password_changed': 'Password changed',
+  'user.activated': 'Account activated',
+  'user.deactivated': 'Account deactivated',
+  'user.role_changed': 'Role changed',
   'abstracts.imported': 'Excel imported',
   'abstracts.batch_hidden': 'Batch hidden from AI',
   'abstracts.batch_shown': 'Batch shown to AI',
@@ -90,9 +94,31 @@ function valueText(v) {
   return String(v);
 }
 
-/** The details of one entry as one readable line. */
-function details(d) {
+/** "ProjectRecord" → "Project Record" (the target type is a model name). */
+const targetText = (type) => (type || '').replace(/([a-z])([A-Z])/g, '$1 $2');
+
+/** A quota by name: "Graphics Animation (2026)" or "SDG 8 (2026)". */
+function quotaName(q, categories) {
+  if (!q?.kind) return '';
+  const what =
+    q.kind === 'sdg'
+      ? `SDG ${q.sdg_number}`
+      : (categories[q.category_id] ?? `category ${q.category_id}`);
+  return q.year ? `${what} (${q.year})` : what;
+}
+
+/**
+ * The details of one entry as one readable line. `lookup` holds the category names and the
+ * quotas by id, because quota entries only store ids (a quota change stores only the limit).
+ */
+function details(entry, lookup) {
+  const d = entry.details;
   if (!d || typeof d !== 'object') return '';
+  // Quota set or changed: "Graphics Animation (2026): limit 0"
+  if (entry.target_type === 'Quota' && 'max_count' in d) {
+    const name = quotaName({ ...lookup.quotas[entry.target_id], ...d }, lookup.categories);
+    return name ? `${name}: limit ${d.max_count}` : `limit: ${d.max_count}`;
+  }
   const rest = { ...d };
   const parts = [];
   // Setting changed: "FYP milestones: Proposal Defense (week 3), …"
@@ -115,6 +141,15 @@ function details(d) {
     delete rest.old;
     delete rest.new;
   }
+  // Role changed: "role: student → admin"
+  Object.keys(rest)
+    .filter((k) => k.startsWith('old_') && `new_${k.slice(4)}` in rest)
+    .forEach((k) => {
+      const field = k.slice(4);
+      parts.push(`${keyText(field)}: ${valueText(rest[k])} → ${valueText(rest[`new_${field}`])}`);
+      delete rest[k];
+      delete rest[`new_${field}`];
+    });
   Object.entries(rest).forEach(([k, v]) => {
     const text = valueText(v);
     if (text) parts.push(`${keyText(k)}: ${text}`);
@@ -129,6 +164,19 @@ export default function AuditLog() {
   const [data, setData] = useState({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [lookup, setLookup] = useState({ categories: {}, quotas: {} });
+
+  // Category names and quotas, so quota entries can show names instead of ids.
+  useEffect(() => {
+    Promise.all([getQuotaStatus(), listQuotas({ limit: 1000 })])
+      .then(([status, quotas]) => {
+        setLookup({
+          categories: Object.fromEntries(status.categories.map((c) => [c.category_id, c.name])),
+          quotas: Object.fromEntries(quotas.map((q) => [q.id, q])),
+        });
+      })
+      .catch(() => {}); // the log still shows, only with ids
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -199,17 +247,17 @@ export default function AuditLog() {
                     />
                     {i.target_id && (
                       <Typography variant="caption" color="text.secondary">
-                        {i.target_type} #{i.target_id}
+                        {targetText(i.target_type)} #{i.target_id}
                       </Typography>
                     )}
                   </Box>
-                  {details(i.details) && (
+                  {details(i, lookup) && (
                     <Typography
                       variant="body2"
                       color="text.secondary"
                       sx={{ overflowWrap: 'anywhere' }}
                     >
-                      {details(i.details)}
+                      {details(i, lookup)}
                     </Typography>
                   )}
                   <Typography variant="caption" color="text.secondary">
@@ -267,7 +315,7 @@ export default function AuditLog() {
                             color="text.secondary"
                             sx={{ display: 'block' }}
                           >
-                            {i.target_type} #{i.target_id}
+                            {targetText(i.target_type)} #{i.target_id}
                           </Typography>
                         )}
                       </TableCell>
@@ -277,7 +325,7 @@ export default function AuditLog() {
                           color="text.secondary"
                           sx={{ overflowWrap: 'anywhere' }}
                         >
-                          {details(i.details)}
+                          {details(i, lookup)}
                         </Typography>
                       </TableCell>
                     </TableRow>
